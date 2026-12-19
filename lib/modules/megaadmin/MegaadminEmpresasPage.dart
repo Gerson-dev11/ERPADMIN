@@ -450,11 +450,18 @@ class _CreateEmpresaDialogState extends State<_CreateEmpresaDialog> {
   final _punto = TextEditingController(text: 'P001');
   final _adminUser = TextEditingController();
   final _adminPass = TextEditingController();
+  final _usuarioApi = TextEditingController();
+  final _claveApi = TextEditingController();
+  final _claveFirmador = TextEditingController();
+  String? _certificadoFirma;
+  String? _certificadoNombre;
 
   late int _plantillaId = widget.plantillas.isNotEmpty
       ? int.parse(widget.plantillas.first['id'].toString())
       : 1;
-  final Set<String> _dtes = {'01', '03', '05', '18', '100'};
+  final Set<String> _dtes = {'01', '03', '05'};
+  String? _logoData;
+  String? _logoName;
   bool _saving = false;
   String? _error;
 
@@ -476,6 +483,9 @@ class _CreateEmpresaDialogState extends State<_CreateEmpresaDialog> {
       _punto,
       _adminUser,
       _adminPass,
+      _usuarioApi,
+      _claveApi,
+      _claveFirmador,
     ]) {
       c.dispose();
     }
@@ -484,6 +494,13 @@ class _CreateEmpresaDialogState extends State<_CreateEmpresaDialog> {
 
   Future<void> _save() async {
     if (_saving || !_form.currentState!.validate()) return;
+    final hasCredenciales = _usuarioApi.text.trim().isNotEmpty ||
+        _claveApi.text.isNotEmpty || _certificadoFirma != null;
+    if (hasCredenciales && (_usuarioApi.text.trim().isEmpty ||
+        _claveApi.text.isEmpty || _certificadoFirma == null)) {
+      setState(() => _error = 'Completa usuario, clave API y certificado de firma.');
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -495,6 +512,7 @@ class _CreateEmpresaDialogState extends State<_CreateEmpresaDialog> {
           headers: ApiConstants.defaultHeaders,
           body: jsonEncode({
             'nombre': _nombre.text.trim(),
+            if (_logoData != null) 'imagen': _logoData,
             'plantillaId': _plantillaId,
             'tiposDte': _dtes.toList(),
             'configuracion': {
@@ -521,6 +539,12 @@ class _CreateEmpresaDialogState extends State<_CreateEmpresaDialog> {
               'adminNombre': _adminUser.text.trim(),
               'adminClave': _adminPass.text,
             },
+            if (hasCredenciales) 'credenciales': {
+              'usuarioApi': _usuarioApi.text.trim(),
+              'claveApi': _claveApi.text,
+              'certificado': _certificadoFirma,
+              if (_claveFirmador.text.isNotEmpty) 'claveFirmador': _claveFirmador.text,
+            },
           }),
         ),
       );
@@ -530,6 +554,57 @@ class _CreateEmpresaDialogState extends State<_CreateEmpresaDialog> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _pickLogo() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['png', 'jpg', 'jpeg', 'webp'],
+      withData: true,
+    );
+    if (result == null) return;
+    final file = result.files.single;
+    if (file.bytes == null || file.bytes!.isEmpty || file.bytes!.length > 1_000_000) {
+      if (mounted) setState(() => _error = 'El logo debe pesar menos de 1 MB.');
+      return;
+    }
+    final extension = file.extension?.toLowerCase();
+    final mime = switch (extension) {
+      'png' => 'png',
+      'jpg' || 'jpeg' => 'jpeg',
+      'webp' => 'webp',
+      _ => null,
+    };
+    if (mime == null) return;
+    if (mounted) setState(() {
+      _logoData = 'data:image/$mime;base64,${base64Encode(file.bytes!)}';
+      _logoName = file.name;
+      _error = null;
+    });
+  }
+
+  Future<void> _pickFirma() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['xml', 'crt'],
+      withData: true,
+    );
+    if (result == null) return;
+    final file = result.files.single;
+    if (file.bytes == null || file.bytes!.length > 1_000_000) {
+      if (mounted) setState(() => _error = 'El certificado debe pesar menos de 1 MB.');
+      return;
+    }
+    final content = utf8.decode(file.bytes!, allowMalformed: true);
+    if (!content.contains('<privateKey>')) {
+      if (mounted) setState(() => _error = 'El certificado debe ser XML e incluir la clave privada para firmar DTE.');
+      return;
+    }
+    if (mounted) setState(() {
+      _certificadoFirma = content;
+      _certificadoNombre = file.name;
+      _error = null;
+    });
   }
 
   @override
@@ -550,6 +625,12 @@ class _CreateEmpresaDialogState extends State<_CreateEmpresaDialog> {
               controller: _nombre,
               decoration: const InputDecoration(labelText: 'Nombre de la empresa'),
               validator: (v) => (v == null || v.trim().length < 2) ? 'Requerido' : null,
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _saving ? null : _pickLogo,
+              icon: const Icon(Icons.image_outlined),
+              label: Text(_logoName == null ? 'Subir logo (opcional)' : 'Logo: $_logoName'),
             ),
             const SizedBox(height: 10),
             Row(
@@ -726,6 +807,36 @@ class _CreateEmpresaDialogState extends State<_CreateEmpresaDialog> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 16),
+            Text('Credenciales fiscales (opcional al crear)',
+                style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: TextFormField(
+                controller: _usuarioApi,
+                decoration: const InputDecoration(labelText: 'Usuario API MH'),
+              )),
+              const SizedBox(width: 10),
+              Expanded(child: TextFormField(
+                controller: _claveApi,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Clave API MH'),
+              )),
+            ]),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _claveFirmador,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Clave del firmador (si aplica)'),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _saving ? null : _pickFirma,
+              icon: const Icon(Icons.upload_file_outlined),
+              label: Text(_certificadoNombre == null
+                  ? 'Subir certificado XML de firma (.xml o .crt)'
+                  : 'Certificado: $_certificadoNombre'),
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),

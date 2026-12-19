@@ -83,7 +83,7 @@ class UpdateService {
     final packageInfo = await PackageInfo.fromPlatform();
     final currentVersion = packageInfo.version.split('+').first.trim();
 
-    final uri = Uri.parse('${ApiConstants.baseUrl}/app/version').replace(
+    final uri = Uri.parse('${ApiConstants.baseUrl}/app/admin/version').replace(
       queryParameters: {'actual': currentVersion},
     );
     debugPrint('🔄 [UpdateService] GET $uri');
@@ -94,7 +94,9 @@ class UpdateService {
       '🔄 [UpdateService] Status: ${response.statusCode} | Body: ${response.body}',
     );
 
-    if (response.statusCode != 200) return null;
+    if (response.statusCode != 200) {
+      throw HttpException('HTTP ${response.statusCode} al consultar la versión.');
+    }
 
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     if (data['ok'] != true) return null;
@@ -132,7 +134,7 @@ class UpdateService {
 
   static Future<File> _assetIdFile() async {
     final dir = await getApplicationSupportDirectory();
-    return File(p.join(dir.path, 'last_update_asset_id.txt'));
+    return File(p.join(dir.path, 'last_admin_update_asset_id.txt'));
   }
 
   static Future<String?> _readInstalledAssetId() async {
@@ -157,7 +159,7 @@ class UpdateService {
 
   static Future<String> _fetchSignedDownloadUrl() async {
     final response = await apiClient
-        .get(Uri.parse('${ApiConstants.baseUrl}/app/descargar'))
+        .get(Uri.parse('${ApiConstants.baseUrl}/app/admin/descargar'))
         .timeout(const Duration(seconds: 10));
 
     if (response.statusCode != 200) {

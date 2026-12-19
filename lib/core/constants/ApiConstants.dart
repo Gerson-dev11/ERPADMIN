@@ -3,7 +3,7 @@ class ApiConstants {
 
   static const baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://localhost:8080/api',
+    defaultValue: 'https://frenzos-3iksc.ondigitalocean.app/api',
   );
 
   static const defaultHeaders = {

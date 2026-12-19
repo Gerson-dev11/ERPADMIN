@@ -6,4 +6,8 @@ Cliente Flutter para caja y administración. El backend debe tener aplicada la m
 flutter run
 ```
 
-Por defecto se conecta a `http://localhost:8080/api`. Para otro servidor, usa `--dart-define=API_BASE_URL=https://tu-servidor/api`.
+Por defecto se conecta a `https://frenzos-3iksc.ondigitalocean.app/api`. Para otro servidor, usa `--dart-define=API_BASE_URL=https://tu-servidor/api`.
+
+## Versiones Windows para ADMIN
+
+Usa el repositorio `Gerson-dev11/ERPADMIN`. Publica una etiqueta `admin-vX.Y.Z` que coincida con `version:` en `pubspec.yaml`. GitHub Actions genera `Frenzos-Admin-Setup-X.Y.Z.exe` en Releases. La aplicación consulta `/api/app/admin/version` y descarga únicamente las versiones de ADMIN. El instalador y el ejecutable son distintos de los de clientes.

@@ -20,9 +20,7 @@ Map<String, dynamic> _megaLogin(String usuario, String token) => {
   'ok': true,
   'data': {
     'token': token,
-    'expiraEn': DateTime.now()
-        .add(const Duration(hours: 8))
-        .toIso8601String(),
+    'expiraEn': DateTime.now().add(const Duration(hours: 8)).toIso8601String(),
     'usuario': {
       'id': 46,
       'nombre': usuario,
@@ -104,7 +102,10 @@ void main() {
 
         auth.selectMegaadminEmpresa(20);
         expect(auth.megaadminEmpresaId, 20);
-        expect(auth.megaadminEmpresaSeleccionada?['nombre'], 'LIBRERIA PRUEBA DOS');
+        expect(
+          auth.megaadminEmpresaSeleccionada?['nombre'],
+          'LIBRERIA PRUEBA DOS',
+        );
 
         auth.selectMegaadminEmpresa(999);
         expect(auth.megaadminEmpresaId, 20);
@@ -126,11 +127,15 @@ void main() {
       },
       () => MockClient((request) async {
         calls.add('${request.method} ${request.url.path}');
-        if (request.method == 'POST' && request.url.path.endsWith('/auth/login')) {
+        if (request.method == 'POST' &&
+            request.url.path.endsWith('/auth/login')) {
           if (request.url.path.endsWith('/megaadmin/auth/login')) {
             return _json(200, _megaLogin('MEGAADMIN', 'mega-token'));
           }
-          return _json(401, {'ok': false, 'message': 'Credenciales inválidas.'});
+          return _json(401, {
+            'ok': false,
+            'message': 'Credenciales inválidas.',
+          });
         }
         if (request.method == 'POST' &&
             request.url.path.endsWith('/megaadmin/auth/logout')) {
@@ -171,9 +176,12 @@ void main() {
         expect(find.text('LUIS VENDEDOR'), findsOneWidget);
         expect(find.textContaining('FRENZOS'), findsWidgets);
 
-        await tester.tap(find.widgetWithText(FilledButton, 'Crear usuario'));
+        await tester.tap(find.text('Crear usuario'));
         await tester.pumpAndSettle();
-        expect(find.text('Agrega una cuenta dentro de la empresa seleccionada'), findsOneWidget);
+        expect(
+          find.text('Agrega una cuenta dentro de la empresa seleccionada'),
+          findsOneWidget,
+        );
 
         await tester.enterText(
           find.widgetWithText(TextFormField, 'Usuario'),
@@ -191,7 +199,16 @@ void main() {
         expect(decoded['nombre'], 'NUEVO');
         expect(decoded['rol'], 'vendedor');
         expect(decoded['clave'], 'ClaveSegura123');
-        expect(requests.any((u) => u.path.endsWith('/megaadmin/empresas/1/usuarios') && u.hasQuery == false), isTrue);
+        expect(
+          requests.any(
+            (u) =>
+                u.path.endsWith('/megaadmin/empresas/1/usuarios') &&
+                u.hasQuery == false,
+          ),
+          isTrue,
+        );
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
       },
       () => MockClient((request) async {
         requests.add(request.url);
@@ -200,7 +217,9 @@ void main() {
           createBody = request.body;
           return _json(200, {
             'ok': true,
-            'data': {'usuario': {'id': 99, 'nombre': 'NUEVO'}},
+            'data': {
+              'usuario': {'id': 99, 'nombre': 'NUEVO'},
+            },
           });
         }
         if (request.method == 'GET' &&

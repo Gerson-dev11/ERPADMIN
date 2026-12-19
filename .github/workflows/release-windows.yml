@@ -2,8 +2,10 @@ name: Release Windows Installer
 
 on:
   push:
+    branches:
+      - main
     tags:
-      - 'v*'
+      - 'admin-v*'
   workflow_dispatch:
 
 permissions:
@@ -29,7 +31,7 @@ jobs:
         shell: pwsh
         run: |
           if ("${{ github.ref_type }}" -eq "tag") {
-            $ver = "${{ github.ref_name }}".TrimStart('v')
+            $ver = "${{ github.ref_name }}".Substring(7)
           } else {
             $line = Select-String -Path "pubspec.yaml" -Pattern "^version:\s*(.+)$" | Select-Object -First 1
             $raw = $line.Matches[0].Groups[1].Value.Trim()
@@ -40,6 +42,13 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Check release version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*(.+)$' | Select-Object -First 1).Matches[0].Groups[1].Value.Trim().Split('+')[0]
+          if ("${{ github.ref_name }}" -ne "admin-v$version") { throw "La etiqueta debe ser admin-v$version" }
 
       - name: Build Windows Release
         run: flutter build windows --release
@@ -61,11 +70,11 @@ jobs:
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Frenzos-Windows-Installer
+          name: Frenzos-Admin-Windows-Installer
           path: build/installer/*.exe
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/admin-v')
         uses: softprops/action-gh-release@v2
         with:
           files: build/installer/*.exe

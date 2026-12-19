@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -382,11 +384,13 @@ class _CloudlyStyleSidebar extends StatelessWidget {
                       return Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (imagen.isNotEmpty && (imagen.startsWith('http://') || imagen.startsWith('https://')))
+                          if (imagen.startsWith('data:image/') || imagen.startsWith('http://') || imagen.startsWith('https://'))
                             ClipRRect(
                               borderRadius: BorderRadius.circular(10),
-                              child: Image.network(
-                                imagen,
+                              child: Image(
+                                image: imagen.startsWith('data:image/')
+                                    ? MemoryImage(base64Decode(imagen.split(',').last))
+                                    : NetworkImage(imagen),
                                 width: 36,
                                 height: 36,
                                 fit: BoxFit.cover,

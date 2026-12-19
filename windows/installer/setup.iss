@@ -2,12 +2,12 @@
   #define MyAppVersion "0.1.0"
 #endif
 
-#define MyAppName "Frenzos"
+#define MyAppName "Frenzos Admin"
 #define MyAppPublisher "Frenzo's"
-#define MyAppExeName "frenzos.exe"
+#define MyAppExeName "frenzos_admin.exe"
 
 [Setup]
-AppId={{8A4D3E12-4F7A-4C9B-9E2D-1F6C8A5B7D01}
+AppId={{B901C912-824C-4628-AADA-0E259506CD40}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
@@ -23,7 +23,7 @@ CloseApplications=yes
 CloseApplicationsFilter=*.exe
 RestartApplications=no
 OutputDir=..\..\build\installer
-OutputBaseFilename=Frenzos-Setup-{#MyAppVersion}
+OutputBaseFilename=Frenzos-Admin-Setup-{#MyAppVersion}
 SetupIconFile=..\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2
