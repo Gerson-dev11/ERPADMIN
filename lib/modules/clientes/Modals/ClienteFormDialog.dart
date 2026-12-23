@@ -54,11 +54,15 @@ class _ClienteFormDialogState extends State<ClienteFormDialog> {
     final client = widget.initial;
     final document = (widget.document ?? '').replaceAll(RegExp(r'\D'), '');
     _name = TextEditingController(text: client?.nombre);
-    _nit = TextEditingController(text: client?.nit ?? document);
+    _nit = TextEditingController(
+      text: client == null
+          ? (document.length == 14 ? document : '')
+          : client.nit.replaceAll(RegExp(r'\D'), ''),
+    );
     _dui = TextEditingController(
-      text: client == null && document.length == 9
-          ? document
-          : (client?.dui ?? '').replaceAll(RegExp(r'\D'), ''),
+      text: client == null
+          ? (document.length == 9 ? document : '')
+          : (client.dui ?? '').replaceAll(RegExp(r'\D'), ''),
     );
     _nrc = TextEditingController(text: client?.nrc);
     _activity = TextEditingController(text: client?.codActividad);
@@ -98,6 +102,14 @@ class _ClienteFormDialogState extends State<ClienteFormDialog> {
 
   Future<void> _save() async {
     if (_busy || !_form.currentState!.validate()) return;
+    final duiDigits = _dui.text.replaceAll(RegExp(r'\D'), '');
+    final nitDigits = _nit.text.replaceAll(RegExp(r'\D'), '');
+    if (duiDigits.isEmpty && nitDigits.isEmpty) {
+      setState(() {
+        _error = 'Debes ingresar al menos el DUI o el NIT del cliente.';
+      });
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -106,8 +118,8 @@ class _ClienteFormDialogState extends State<ClienteFormDialog> {
       id: widget.initial?.id,
       nombre: _name.text.trim().toUpperCase(),
       tipoCliente: _fiscal ? 'CREDITO FISCAL' : 'NATURAL',
-      dui: _dui.text.trim(),
-      nit: _fiscal ? _nit.text.replaceAll(RegExp(r'\D'), '') : '',
+      dui: duiDigits,
+      nit: nitDigits,
       nrc: _fiscal ? _nrc.text.trim() : null,
       codActividad: _fiscal ? _activity.text.trim() : null,
       descActividad: _fiscal ? _activityName.text.trim().toUpperCase() : null,
@@ -338,42 +350,49 @@ class _ClienteFormDialogState extends State<ClienteFormDialog> {
           hint: 'Nombre del cliente',
         ),
         const SizedBox(height: 10),
-        if (_fiscal)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _field(
-                  _dui,
-                  'DUI',
-                  digits: 9,
-                  hint: '00000000-0',
-                  validate: (value) =>
-                      value.length == 9 ? null : 'El DUI debe tener 9 dígitos',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _field(
-                  _nit,
-                  'NIT o DUI fiscal',
-                  digits: 14,
-                  validate: (value) => value.length == 9 || value.length == 14
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _field(
+                _dui,
+                'DUI (opcional si ingresa NIT)',
+                required: false,
+                digits: 9,
+                hint: '00000000-0',
+                validate: (value) {
+                  if (value.isEmpty) return null;
+                  return value.length == 9
                       ? null
-                      : 'Ingresa 9 o 14 dígitos',
-                ),
+                      : 'El DUI debe tener 9 dígitos';
+                },
               ),
-            ],
-          )
-        else
-          _field(
-            _dui,
-            'DUI',
-            digits: 9,
-            hint: '00000000-0',
-            validate: (value) =>
-                value.length == 9 ? null : 'El DUI debe tener 9 dígitos',
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _field(
+                _nit,
+                'NIT (opcional si ingresa DUI)',
+                required: false,
+                digits: 14,
+                hint: '9 o 14 dígitos',
+                validate: (value) {
+                  if (value.isEmpty) return null;
+                  return value.length == 9 || value.length == 14
+                      ? null
+                      : 'Ingresa 9 o 14 dígitos';
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Ingresa al menos el DUI o el NIT del cliente.',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: colors.onSurfaceVariant,
           ),
+        ),
         if (_fiscal) ...[
           const SizedBox(height: 10),
           _field(

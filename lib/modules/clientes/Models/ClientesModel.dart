@@ -66,7 +66,7 @@ class ClienteModel {
           : int.tryParse(json['id_cliente']?.toString() ?? ''),
       nombre: json['nombre']?.toString() ?? '',
       tipoCliente: json['tipo_cliente']?.toString() ?? 'NATURAL',
-      nit: json['nit']?.toString() ?? json['dui']?.toString() ?? '',
+      nit: json['nit']?.toString() ?? '',
       dui: json['dui']?.toString(),
       nrc:
           json['registro_contribuyente']?.toString() ?? json['nrc']?.toString(),

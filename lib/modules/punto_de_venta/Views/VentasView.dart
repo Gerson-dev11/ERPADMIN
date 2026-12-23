@@ -1426,7 +1426,10 @@ class _VentasScreenState extends State<VentasScreen>
           // ==============================================
           // PAYLOAD PARA CRÉDITO FISCAL (DTE 03)
           // ==============================================
-          final nitLimpio = limpiarDocumentoParaHacienda(_cliente!.nit);
+          final rawFiscalDoc = _cliente!.nit.trim().isNotEmpty
+              ? _cliente!.nit
+              : (_cliente!.dui ?? '');
+          final nitLimpio = limpiarDocumentoParaHacienda(rawFiscalDoc);
 
           ventaPayload = {
             "metodoPago": _metodoPago,
@@ -1475,8 +1478,10 @@ class _VentasScreenState extends State<VentasScreen>
               return;
             }
 
+            final duiRaw = (_cliente!.dui ?? '').trim();
+            final nitRaw = _cliente!.nit.trim();
             final docLimpio = limpiarDocumentoParaHacienda(
-              _cliente!.dui ?? _cliente!.nit,
+              duiRaw.isNotEmpty ? duiRaw : nitRaw,
             );
             String? tipoDocumento;
             String? numDocumento;
@@ -1488,6 +1493,24 @@ class _VentasScreenState extends State<VentasScreen>
               numDocumento = docLimpio;
             }
 
+            final dep = (_cliente!.departamento ?? '').trim();
+            final mun = (_cliente!.municipio ?? '').trim();
+            final dist = (_cliente!.distrito ?? '').trim();
+            final comp =
+                (_cliente!.complemento ?? _cliente!.direccion ?? '').trim();
+            final Map<String, dynamic>? direccionPayload =
+                dep.isNotEmpty &&
+                    mun.isNotEmpty &&
+                    dist.isNotEmpty &&
+                    comp.isNotEmpty
+                ? {
+                    "departamento": dep,
+                    "municipio": mun,
+                    "distrito": dist,
+                    "complemento": comp,
+                  }
+                : null;
+
             receptorPayload = {
               "nombre": _cliente!.nombre.trim().isNotEmpty
                   ? _cliente!.nombre.trim().toUpperCase()
@@ -1496,6 +1519,7 @@ class _VentasScreenState extends State<VentasScreen>
               "correo": correoLimpio.isNotEmpty ? correoLimpio : null,
               "tipoDocumento": tipoDocumento,
               "numDocumento": numDocumento,
+              if (direccionPayload != null) "direccion": direccionPayload,
             };
           } else {
             receptorPayload = {

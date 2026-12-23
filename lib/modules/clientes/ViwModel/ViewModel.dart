@@ -219,8 +219,14 @@ class ClientesViewModel extends ChangeNotifier {
   }
 
   bool _validarDatosRegistrados(ClienteModel cliente) {
-    if (!RegExp(r'^\d{8}-?\d$').hasMatch(cliente.dui?.trim() ?? '')) {
+    final dui = (cliente.dui ?? '').replaceAll(RegExp(r'\D'), '');
+    final nit = cliente.nit.replaceAll(RegExp(r'\D'), '');
+    if (dui.isEmpty && nit.isEmpty) {
+      _lastError = 'Ingresa al menos el DUI o el NIT del cliente.';
+    } else if (dui.isNotEmpty && dui.length != 9) {
       _lastError = 'El DUI debe tener 9 dígitos.';
+    } else if (nit.isNotEmpty && nit.length != 9 && nit.length != 14) {
+      _lastError = 'El NIT debe tener 9 o 14 dígitos.';
     } else if ((cliente.nombre.trim().isEmpty) ||
         [
           cliente.departamento,
@@ -272,7 +278,6 @@ class ClientesViewModel extends ChangeNotifier {
     try {
       final url = '$_baseUrl/${cliente.id}';
       final payload = cliente.toMap()..remove('id_cliente');
-      if (cliente.tipoCliente == 'NATURAL') payload.remove('nit');
       final response = await apiClient
           .put(Uri.parse(url), headers: _headers, body: json.encode(payload))
           .timeout(const Duration(seconds: 15));
