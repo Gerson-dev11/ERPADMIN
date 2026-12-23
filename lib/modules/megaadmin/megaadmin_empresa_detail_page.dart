@@ -543,6 +543,8 @@ class _GeneralOperacionTabState extends State<_GeneralOperacionTab> {
   late String _munDist;
   String? _logoData;
   bool _logoChanged = false;
+  String? _imagenLocalData;
+  bool _imagenLocalChanged = false;
   bool _savingEmpresa = false;
 
   // Actividades económicas
@@ -606,6 +608,7 @@ class _GeneralOperacionTabState extends State<_GeneralOperacionTab> {
     _munDist = '$mun-$dist';
 
     _logoData = e['imagen']?.toString();
+    _imagenLocalData = e['imagen_local']?.toString();
     _dtesSelected = ((e['tipos_dte'] as List?) ?? [])
         .map((x) => x.toString())
         .toSet();
@@ -778,6 +781,41 @@ class _GeneralOperacionTabState extends State<_GeneralOperacionTab> {
     widget.onEmpresaChanged(logoData: uri);
   }
 
+  Future<void> _pickImagenLocal() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp'],
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return;
+    final file = result.files.first;
+    Uint8List? bytes = file.bytes;
+    if (bytes == null && file.path != null) {
+      bytes = await File(file.path!).readAsBytes();
+    }
+    if (bytes == null || bytes.isEmpty) return;
+    if (bytes.length > 2 * 1024 * 1024) {
+      if (mounted) {
+        ToastService.showError(
+          context,
+          'La imagen del local supera 2 MB. Usa una imagen más ligera.',
+        );
+      }
+      return;
+    }
+    final ext = (file.extension ?? 'jpg').toLowerCase();
+    final mime = ext == 'png'
+        ? 'image/png'
+        : ext == 'webp'
+        ? 'image/webp'
+        : 'image/jpeg';
+    final uri = 'data:$mime;base64,${base64Encode(bytes)}';
+    setState(() {
+      _imagenLocalData = uri;
+      _imagenLocalChanged = true;
+    });
+  }
+
   Future<void> _saveEmpresa() async {
     final nomCom = _nombreComercial.text.trim();
     final razSoc = _razonSocial.text.trim();
@@ -823,10 +861,15 @@ class _GeneralOperacionTabState extends State<_GeneralOperacionTab> {
             'nombre': nomCom,
             'configuracion': nextCfg,
             if (_logoChanged) 'imagen': _logoData,
+            if (_imagenLocalChanged) 'imagenLocal': _imagenLocalData,
           }),
         ),
       );
       _logoChanged = false;
+      if (_imagenLocalChanged) {
+        widget.empresa['imagen_local'] = _imagenLocalData;
+        _imagenLocalChanged = false;
+      }
       widget.onEmpresaChanged(
         nombreComercial: nomCom,
         razonSocial: razSoc,
@@ -1299,6 +1342,96 @@ class _GeneralOperacionTabState extends State<_GeneralOperacionTab> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          Builder(
+            builder: (_) {
+              final localBytes = decodeEmpresaLogo(_imagenLocalData);
+              final localUrl =
+                  localBytes == null &&
+                      (_imagenLocalData?.startsWith('http') ?? false)
+                  ? _imagenLocalData!
+                  : null;
+              return Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: colors.outlineVariant.withValues(alpha: 0.75),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.storefront_outlined,
+                          size: 16,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Foto del local para correos (opcional)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: colors.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          onPressed: _pickImagenLocal,
+                          icon: const Icon(Icons.upload_outlined, size: 15),
+                          label: Text(
+                            _imagenLocalData == null ||
+                                    _imagenLocalData!.isEmpty
+                                ? 'Subir'
+                                : 'Cambiar',
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                        if (_imagenLocalData != null &&
+                            _imagenLocalData!.isNotEmpty)
+                          IconButton(
+                            tooltip: 'Quitar foto del local',
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 16,
+                              color: colors.error,
+                            ),
+                            onPressed: () => setState(() {
+                              _imagenLocalData = null;
+                              _imagenLocalChanged = true;
+                            }),
+                          ),
+                      ],
+                    ),
+                    if (localBytes != null || localUrl != null) ...[
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox(
+                          height: 110,
+                          width: double.infinity,
+                          child: localBytes != null
+                              ? Image.memory(localBytes, fit: BoxFit.cover)
+                              : Image.network(localUrl!, fit: BoxFit.cover),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
           ),
           const SizedBox(height: 8),
           Row(
