@@ -18,6 +18,7 @@ import 'package:frenzos/modules/megaadmin/MegaadminPanelPage.dart';
 import 'package:frenzos/modules/megaadmin/MegaadminVentasPage.dart';
 import 'package:frenzos/modules/megaadmin/MegaadminUsersPage.dart';
 import 'package:frenzos/modules/megaadmin/MegaadminEmpresasPage.dart';
+import 'package:frenzos/modules/megaadmin/MegaadminAdminsPage.dart';
 
 enum _Section {
   dashboard('Resumen general', 'Vista general y actividad del negocio', Icons.home_rounded),
@@ -27,7 +28,8 @@ enum _Section {
   history('Facturación', 'Documentos tributarios y recibos', Icons.receipt_long_outlined),
   stats('Estadísticas', 'Métricas de rendimiento y ventas', Icons.bar_chart_rounded),
   users('Usuarios', 'Roles y permisos del personal', Icons.settings_outlined),
-  empresas('Empresas', 'Configuración de empresas, DTEs y credenciales', Icons.apartment_rounded);
+  empresas('Empresas', 'Configuración de empresas, DTEs y credenciales', Icons.apartment_rounded),
+  megaadmins('Mega Admins', 'Cuentas globales de administración', Icons.admin_panel_settings_outlined);
 
   const _Section(this.title, this.subtitle, this.icon);
   final String title;
@@ -70,6 +72,7 @@ class _DashBoardMainState extends State<DashBoardMain> {
         _Section.history => MegaadminVentasPage(active: active),
         _Section.users => MegaadminUsersPage(active: active),
         _Section.empresas => MegaadminEmpresasPage(active: active),
+        _Section.megaadmins => MegaadminAdminsPage(active: active),
         _ => const SizedBox.shrink(),
       };
     }
@@ -100,6 +103,7 @@ class _DashBoardMainState extends State<DashBoardMain> {
       _Section.stats => const AdminStatsPage(),
       _Section.users => const AdminUsersPage(),
       _Section.empresas => const SizedBox.shrink(),
+      _Section.megaadmins => const SizedBox.shrink(),
     };
   }
 
@@ -119,9 +123,12 @@ class _DashBoardMainState extends State<DashBoardMain> {
         _Section.history,
         _Section.users,
         _Section.empresas,
+        _Section.megaadmins,
       ];
     } else if (user.hasFullAccess) {
-      sections = _Section.values.where((s) => s != _Section.empresas).toList();
+      sections = _Section.values
+          .where((s) => s != _Section.empresas && s != _Section.megaadmins)
+          .toList();
     } else if (user.permisos.isNotEmpty) {
       sections = [
         if (user.can('historial.leer')) _Section.dashboard,
@@ -139,9 +146,10 @@ class _DashBoardMainState extends State<DashBoardMain> {
           _Section.history,
           _Section.users,
           _Section.empresas,
+          _Section.megaadmins,
         ],
         AccountRole.administrador => _Section.values
-            .where((s) => s != _Section.empresas)
+            .where((s) => s != _Section.empresas && s != _Section.megaadmins)
             .toList(),
         AccountRole.gerente => const [
           _Section.dashboard,

@@ -1302,12 +1302,12 @@ class MegaadminModalShell extends StatelessWidget {
                     vertical: 12,
                   ),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       if (footerLeading != null) ...[
                         Expanded(child: footerLeading!),
                         const SizedBox(width: 12),
-                      ] else
-                        const Spacer(),
+                      ],
                       Flexible(
                         flex: footerLeading != null ? 0 : 1,
                         child: Wrap(

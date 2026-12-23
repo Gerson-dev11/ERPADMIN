@@ -210,6 +210,20 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateCurrentUserName(String nombre) {
+    final current = _user;
+    final clean = nombre.trim();
+    if (current == null || clean.isEmpty || current.name == clean) return;
+    _user = BusinessUser(
+      id: current.id,
+      name: clean,
+      role: current.role,
+      active: current.active,
+      permisos: current.permisos,
+    );
+    notifyListeners();
+  }
+
   Future<void> selectPuesto(int puestoId) async {
     if (!_puestos.any((p) => int.tryParse(p['id'].toString()) == puestoId)) {
       throw const ApiException('Puesto no autorizado.');
