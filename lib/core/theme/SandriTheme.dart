@@ -45,7 +45,7 @@ ThemeData sandriTheme({ThemeData? base, ColorScheme? scheme}) {
         surfaceContainerLow: AppColors.background,
         error: AppColors.error,
       );
-  final source = base ?? ThemeData(useMaterial3: true);
+  final source = base ?? ThemeData(brightness: colors.brightness, useMaterial3: true);
   const controlShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(SandriLayout.radius)),
   );
@@ -57,6 +57,7 @@ ThemeData sandriTheme({ThemeData? base, ColorScheme? scheme}) {
     brightness: colors.brightness,
     colorScheme: colors,
     scaffoldBackgroundColor: colors.surfaceContainerLow,
+    iconTheme: IconThemeData(color: colors.onSurfaceVariant),
     textTheme: source.textTheme.apply(
       bodyColor: colors.onSurface,
       displayColor: colors.onSurface,
@@ -76,11 +77,72 @@ ThemeData sandriTheme({ThemeData? base, ColorScheme? scheme}) {
       ),
       backgroundColor: colors.surface,
       surfaceTintColor: Colors.transparent,
+      titleTextStyle: source.textTheme.titleLarge?.copyWith(
+        color: colors.onSurface,
+        fontWeight: FontWeight.w700,
+      ),
+      contentTextStyle: source.textTheme.bodyMedium?.copyWith(
+        color: colors.onSurface,
+      ),
       elevation: 4,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: colors.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+    ),
+    dataTableTheme: DataTableThemeData(
+      headingRowColor: WidgetStatePropertyAll(colors.surfaceContainerLow),
+      dataRowColor: WidgetStatePropertyAll(colors.surface),
+      dividerThickness: 1,
+      headingTextStyle: source.textTheme.labelLarge?.copyWith(
+        color: colors.onSurface,
+        fontWeight: FontWeight.w700,
+      ),
+      dataTextStyle: source.textTheme.bodyMedium?.copyWith(
+        color: colors.onSurface,
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: colors.surface,
+      surfaceTintColor: Colors.transparent,
+      textStyle: source.textTheme.bodyMedium?.copyWith(color: colors.onSurface),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: colors.surfaceContainerLow,
+      selectedColor: colors.primaryContainer,
+      side: BorderSide(color: colors.outlineVariant),
+      labelStyle: TextStyle(color: colors.onSurface, fontSize: 12.5),
+      secondaryLabelStyle: TextStyle(color: colors.onPrimaryContainer, fontSize: 12.5),
+    ),
+    listTileTheme: ListTileThemeData(
+      textColor: colors.onSurface,
+      iconColor: colors.onSurfaceVariant,
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return colors.onPrimaryContainer;
+          return colors.onSurface;
+        }),
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return colors.primaryContainer;
+          return colors.surface;
+        }),
+        side: WidgetStatePropertyAll(BorderSide(color: colors.outlineVariant)),
+      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: colors.surface,
+      labelStyle: TextStyle(color: colors.onSurfaceVariant),
+      hintStyle: TextStyle(color: colors.onSurfaceVariant.withValues(alpha: 0.75)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
       border: outline,
       enabledBorder: outline,
@@ -97,6 +159,7 @@ ThemeData sandriTheme({ThemeData? base, ColorScheme? scheme}) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        foregroundColor: colors.onSurface,
         minimumSize: const Size(0, SandriLayout.control),
         shape: controlShape,
         side: BorderSide(color: colors.outlineVariant),
@@ -104,6 +167,7 @@ ThemeData sandriTheme({ThemeData? base, ColorScheme? scheme}) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        foregroundColor: colors.primary,
         minimumSize: const Size(0, SandriLayout.control),
         shape: controlShape,
       ),

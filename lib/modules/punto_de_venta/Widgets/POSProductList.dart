@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
     show KeyDownEvent, KeyEvent, LogicalKeyboardKey;
+import 'package:frenzos/core/widgets/app_skeleton.dart';
 import 'package:frenzos/modules/inventario/Model/ProductosModel.dart';
 
 class POSProductList extends StatefulWidget {
@@ -320,102 +321,47 @@ class _POSProductListState extends State<POSProductList> {
   }
 }
 
-class ProductListSkeleton extends StatefulWidget {
+class ProductListSkeleton extends StatelessWidget {
   const ProductListSkeleton({super.key});
-
-  @override
-  State<ProductListSkeleton> createState() => _ProductListSkeletonState();
-}
-
-class _ProductListSkeletonState extends State<ProductListSkeleton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1100),
-    )..repeat(reverse: true);
-    _animation = Tween<double>(begin: 0.06, end: 0.16).animate(_controller);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return ListView.separated(
+    return StaggeredSkeletonList(
       padding: const EdgeInsets.only(bottom: 16, top: 6),
       itemCount: 6,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, index) => AnimatedBuilder(
-        animation: _animation,
-        builder: (context, _) {
-          final skelColor =
-              colors.onSurface.withValues(alpha: _animation.value);
-          return Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: colors.outlineVariant.withValues(alpha: 0.45),
+      spacing: 8,
+      itemBuilder: (context, index) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: colors.outlineVariant.withValues(alpha: 0.55),
+          ),
+        ),
+        child: Row(
+          children: [
+            const SkeletonBone(width: 44, height: 44, borderRadius: 10),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SkeletonBone(width: 90, height: 10, borderRadius: 4),
+                  const SizedBox(height: 7),
+                  SkeletonBone(
+                    width: index.isEven ? 210 : 172,
+                    height: 14,
+                    borderRadius: 4,
+                  ),
+                ],
               ),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: skelColor,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 90,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: skelColor,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                      const SizedBox(height: 7),
-                      Container(
-                        width: 210,
-                        height: 14,
-                        decoration: BoxDecoration(
-                          color: skelColor,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  width: 64,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    color: skelColor,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+            const SizedBox(width: 8),
+            const SkeletonBone(width: 64, height: 22, borderRadius: 6),
+          ],
+        ),
       ),
     );
   }

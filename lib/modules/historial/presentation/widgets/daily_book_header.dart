@@ -8,6 +8,7 @@ typedef DailyBookTabInfo = ({String code, String label});
 enum BillingStatusFilter {
   all('Todos'),
   approved('Aprobados'),
+  sentToRecipient('Enviados a receptor'),
   returned('Retornados'),
   incident('Anulados / Rechazados');
 

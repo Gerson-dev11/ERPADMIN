@@ -85,6 +85,7 @@ class DailyBookController extends ChangeNotifier {
 
   static const Set<String> _approvedStatuses = {
     'APROBADO',
+    'ENVIADO_A_RECEPTOR',
     'PROCESADO',
     'PROCESADA',
     'ENVIADO',
@@ -137,6 +138,7 @@ class DailyBookController extends ChangeNotifier {
         BillingStatusFilter.all => true,
         BillingStatusFilter.approved =>
           _approvedStatuses.contains(status) || status == 'AJUSTADO',
+        BillingStatusFilter.sentToRecipient => status == 'ENVIADO_A_RECEPTOR',
         BillingStatusFilter.returned => status == 'RETORNADO',
         BillingStatusFilter.incident => _incidentStatuses.contains(status),
       };
@@ -198,6 +200,39 @@ class DailyBookController extends ChangeNotifier {
       return gross;
     }
     return 0.0;
+  }
+
+  void markSentToRecipient(
+    String codigoGeneracion, {
+    String? correo,
+    String estado = 'ENVIADO_A_RECEPTOR',
+  }) {
+    final target = codigoGeneracion.trim().toUpperCase();
+    var updated = false;
+    for (final list in [facturas, creditos, notasCredito]) {
+      for (final raw in list) {
+        if (raw is! Map) continue;
+        final code = (raw['codigo_generacion'] ?? raw['codigoGeneracion'] ?? '')
+            .toString()
+            .trim()
+            .toUpperCase();
+        if (code != target) continue;
+        raw['estado'] = estado;
+        raw['estado_mh'] = estado;
+        raw['correo_enviado'] = true;
+        if (correo != null && correo.trim().isNotEmpty) {
+          final clean = correo.trim();
+          raw['correo'] = clean;
+          if (raw['receptorJson'] is Map) {
+            (raw['receptorJson'] as Map)['correo'] = clean;
+          } else {
+            raw['receptorJson'] = {'correo': clean};
+          }
+        }
+        updated = true;
+      }
+    }
+    if (updated) notifyListeners();
   }
 
   ({int approved, int returned, int incident, double totalNet})

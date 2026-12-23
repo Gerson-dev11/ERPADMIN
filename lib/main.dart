@@ -12,6 +12,7 @@ import 'package:frenzos/core/theme/theme_controller.dart';
 import 'package:frenzos/modules/auth/AuthController.dart';
 import 'package:frenzos/modules/auth/LoginPage.dart';
 import 'package:frenzos/modules/clientes/ViwModel/ViewModel.dart';
+import 'package:frenzos/modules/dashboard/DashboardSkeleton.dart';
 import 'package:frenzos/modules/dashboard/DashboardViewModel.dart';
 import 'package:frenzos/modules/inventario/ViewModel/InventarioVM.dart';
 
@@ -92,9 +93,10 @@ class _MyAppState extends State<MyApp> {
           : themeController.buildThemeData(),
       home: restoring
           ? const Scaffold(
-              body: Center(
-                child: CircularProgressIndicator(
-                  semanticsLabel: 'Verificando sesión',
+              body: SafeArea(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(24),
+                  child: DashboardSkeleton(),
                 ),
               ),
             )

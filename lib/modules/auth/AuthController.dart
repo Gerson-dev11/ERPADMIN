@@ -143,22 +143,7 @@ class AuthController extends ChangeNotifier {
       final stored = await _storage.read().timeout(const Duration(seconds: 3));
       if (_disposed || (!kIsWeb && stored == null)) return;
       apiClient.token = stored?.token;
-      if (stored?.megaadmin == true) {
-        await _restoreMegaadmin();
-      } else {
-        try {
-          await _restoreNormal();
-        } on ApiException catch (error) {
-          if (error.status == 401 || error.status == 403) {
-            await _restoreMegaadmin();
-            if (_user != null && stored != null) {
-              unawaited(_storage.write(stored.token, megaadmin: true));
-            }
-          } else {
-            rethrow;
-          }
-        }
-      }
+      await _restoreMegaadmin();
     } on ApiException catch (error) {
       if (error.status == 401 || error.status == 403) {
         await _clearStoredSession();
@@ -170,22 +155,6 @@ class AuthController extends ChangeNotifier {
       _restoring = false;
       if (!_disposed) notifyListeners();
     }
-  }
-
-  Future<void> _restoreNormal() async {
-    final data =
-        await readApiResponse(
-              apiClient.get(
-                Uri.parse('${ApiConstants.baseUrl}/auth/me'),
-                headers: ApiConstants.defaultHeaders,
-              ),
-            )
-            as Map;
-    if (_disposed) return;
-    final expiration = DateTime.tryParse(data['expiraEn']?.toString() ?? '');
-    _megaadmin = false;
-    _setBusinessContext(data);
-    _open(BusinessUser.fromJson(data), expiration);
   }
 
   Future<void> _restoreMegaadmin() async {
@@ -213,40 +182,6 @@ class AuthController extends ChangeNotifier {
     _timer?.cancel();
     if (expiration != null)
       _timer = Timer(expiration.difference(DateTime.now()), _expire);
-  }
-
-  void _setBusinessContext(Map data) {
-    final company = data['empresa'];
-    _empresa = company is Map
-        ? Map<String, dynamic>.from(company)
-        : Map<String, dynamic>.from(data);
-    final locations = data['puestos'];
-    _puestos = locations is List
-        ? locations
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList()
-        : [];
-    if (!_puestos.any((p) => int.tryParse(p['id'].toString()) == _puestoId)) {
-      _puestoId = _puestos.isEmpty
-          ? null
-          : int.tryParse(_puestos.first['id'].toString());
-    }
-    final empId = int.tryParse(_empresa?['id']?.toString() ?? '');
-    final empNombre = _empresa?['nombre']?.toString();
-    if (_boundEmpresaId == null &&
-        empId != null &&
-        empId > 0 &&
-        empNombre != null &&
-        empNombre.isNotEmpty) {
-      _boundEmpresaId = empId;
-      _boundEmpresaNombre = empNombre;
-      unawaited(
-        _tenantStorage.write(
-          BoundTenant(empresaId: empId, empresaNombre: empNombre),
-        ),
-      );
-    }
   }
 
   void _setMegaadminContext(Map data) {
@@ -327,35 +262,28 @@ class AuthController extends ChangeNotifier {
     _message = null;
     notifyListeners();
     try {
-      Map result;
-      var megaadmin = false;
-      try {
-        result = await _loginRequest(
-          '/auth/login',
-          usuario,
-          password,
-          includeEmpresaId: true,
-        );
-      } on ApiException catch (error) {
-        if (error.status != 401) rethrow;
-        result = await _loginRequest(
-          '/megaadmin/auth/login',
-          usuario,
-          password,
-          includeEmpresaId: false,
-        );
-        megaadmin = true;
-      }
+      final result = await _loginRequest(
+        '/megaadmin/auth/login',
+        usuario,
+        password,
+        includeEmpresaId: false,
+      );
       final user = BusinessUser.fromJson(result['usuario'] as Map);
+      if (!user.isMegaAdmin) {
+        throw const ApiException(
+          'Esta aplicación es exclusiva para administradores globales (Megaadmin).',
+          403,
+        );
+      }
       final token = result['token'] as String;
       final expiration = DateTime.parse(result['expiraEn'] as String);
       if (_disposed) return;
       if (token.isEmpty && !kIsWeb) throw const FormatException('Falta la sesión.');
-      _megaadmin = megaadmin || user.isMegaAdmin;
+      _megaadmin = true;
       if (!kIsWeb) {
         apiClient.token = token;
         try {
-          await _storage.write(token, megaadmin: _megaadmin);
+          await _storage.write(token, megaadmin: true);
         } catch (_) {
           debugPrint(
             'La sesión solo se conservará mientras la app esté abierta.',
@@ -364,11 +292,7 @@ class AuthController extends ChangeNotifier {
       }
       if (!_disposed) _open(user, expiration);
       if (!_disposed) {
-        if (_megaadmin) {
-          _setMegaadminContext(result);
-        } else {
-          _setBusinessContext(result);
-        }
+        _setMegaadminContext(result);
       }
     } on ApiException catch (error) {
       _message = error.message;

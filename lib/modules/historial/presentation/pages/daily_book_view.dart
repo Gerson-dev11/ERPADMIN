@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:frenzos/core/constants/ApiClient.dart';
+import 'package:frenzos/core/constants/ApiConstants.dart';
 import 'package:frenzos/core/utils/CustomToast.dart';
 import 'package:frenzos/modules/historial/presentation/modals/credit_note_modal.dart';
 import 'package:frenzos/modules/historial/presentation/modals/document_detail_modal.dart';
@@ -170,17 +174,28 @@ class _DailyBookViewState extends State<DailyBookView>
     }
   }
 
+  String _docAmbiente(dynamic doc) {
+    final direct = (doc['ambiente'] ?? '').toString().trim();
+    if (direct == '00' || direct == '01') return direct;
+    final ident = doc['identificacionJson'];
+    if (ident is Map) {
+      final a = (ident['ambiente'] ?? '').toString().trim();
+      if (a == '00' || a == '01') return a;
+    }
+    return '00';
+  }
+
   Uri _buildHaciendaPortalUri(dynamic doc, String code) {
     final rawDate =
         (doc['fecha'] ?? doc['fecha_hora_envio'] ?? doc['fecha_emision'] ?? '')
             .toString();
     final date = DateTime.tryParse(rawDate);
-    final ambiente = (doc['ambiente'] ?? '00').toString().trim();
+    final ambiente = _docAmbiente(doc);
     return Uri.https(
       'admin.factura.gob.sv',
       '/consultaPublica',
       {
-        'ambiente': ambiente.isEmpty ? '00' : ambiente,
+        'ambiente': ambiente,
         'codGen': code,
         'fechaEmi': date?.toIso8601String().split('T').first ?? '',
       },
@@ -215,13 +230,15 @@ class _DailyBookViewState extends State<DailyBookView>
         (doc['fecha'] ?? doc['fecha_hora_envio'] ?? doc['fecha_emision'] ?? '')
             .toString();
     final date = DateTime.tryParse(rawDate);
+    final ambiente = _docAmbiente(doc);
+    final envPath = ambiente == '01' ? 'prod' : 'test';
     final uri = Uri.https(
       'admin.factura.gob.sv',
-      '/prod/consultas/publica/simple/1',
+      '/$envPath/consultas/publica/simple/1',
       {
         'codigoGeneracion': code,
         'fechaEmi': date?.toIso8601String().split('T').first ?? '',
-        'ambiente': '01',
+        'ambiente': ambiente,
       },
     );
     const typeLabels = ['CONSUMIDOR FINAL', 'CRÉDITO FISCAL', 'NOTA DE CRÉDITO'];
@@ -239,6 +256,136 @@ class _DailyBookViewState extends State<DailyBookView>
         tipoLabel,
       ),
     );
+  }
+
+  Future<void> _resendEmailToRecipient(Map<String, dynamic> doc) async {
+    final codigo = (doc['codigo_generacion'] ?? doc['codigoGeneracion'] ?? '')
+        .toString()
+        .trim()
+        .toUpperCase();
+    if (codigo.isEmpty) return;
+
+    final dte = doc['dte'] is Map
+        ? doc['dte'] as Map
+        : (doc['json_original'] is Map ? doc['json_original'] as Map : null);
+    final receptor = doc['receptorJson'] is Map
+        ? doc['receptorJson'] as Map
+        : (doc['receptor'] is Map
+            ? doc['receptor'] as Map
+            : (dte?['receptor'] is Map ? dte!['receptor'] as Map : null));
+    final initialEmail = (doc['correo'] ??
+            receptor?['correo'] ??
+            receptor?['email'] ??
+            '')
+        .toString()
+        .trim();
+
+    final controller = TextEditingController(text: initialEmail);
+    String? errorText;
+    bool sending = false;
+
+    final sentEstado = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setModalState) => AlertDialog(
+          title: const Text('Enviar correo al receptor'),
+          content: SizedBox(
+            width: 380,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Se enviará la representación gráfica y el JSON del DTE $codigo.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: controller,
+                  enabled: !sending,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    labelText: 'Correo del receptor',
+                    hintText: 'cliente@ejemplo.com',
+                    errorText: errorText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: sending ? null : () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton.icon(
+              onPressed: sending
+                  ? null
+                  : () async {
+                      final email = controller.text.trim();
+                      if (email.isEmpty || !email.contains('@')) {
+                        setModalState(() => errorText = 'Ingresa un correo válido.');
+                        return;
+                      }
+                      setModalState(() {
+                        errorText = null;
+                        sending = true;
+                      });
+                      try {
+                        final res = await readApiResponse(
+                          apiClient.post(
+                            Uri.parse('${ApiConstants.facturacion}/reenviar-correo'),
+                            headers: ApiConstants.defaultHeaders,
+                            body: jsonEncode({
+                              'codigoGeneracion': codigo,
+                              'correo': email,
+                            }),
+                          ),
+                        );
+                        final nextEstado = res is Map
+                            ? (res['estado'] ?? '').toString().trim()
+                            : '';
+                        if (dialogContext.mounted) {
+                          Navigator.of(dialogContext).pop(
+                            nextEstado.isNotEmpty ? nextEstado : 'ENVIADO_A_RECEPTOR',
+                          );
+                        }
+                      } catch (e) {
+                        setModalState(() {
+                          sending = false;
+                          errorText = e is ApiException
+                              ? e.message
+                              : 'No se pudo enviar el correo.';
+                        });
+                      }
+                    },
+              icon: sending
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.send_rounded, size: 18),
+              label: Text(sending ? 'Enviando…' : 'Enviar'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final sentEmail = controller.text.trim();
+    controller.dispose();
+    if (sentEstado != null && mounted) {
+      _controller.markSentToRecipient(
+        codigo,
+        correo: sentEmail,
+        estado: sentEstado,
+      );
+      ToastService.showSuccess(
+        context,
+        'Correo enviado al receptor. Estado actualizado a Enviado a receptor.',
+      );
+    }
   }
 
   Future<void> _openInvalidation(
@@ -315,6 +462,7 @@ class _DailyBookViewState extends State<DailyBookView>
                 document: doc,
                 onSuccess: () => _controller.fetchDetail(),
               ),
+      onReenviarCorreo: widget.readOnly ? null : _resendEmailToRecipient,
       onVerDetalles: (doc) => DailyBookModals.showDocumentDetail(
         context,
         Map<String, dynamic>.from(doc),

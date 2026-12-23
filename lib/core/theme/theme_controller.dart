@@ -177,20 +177,31 @@ class ThemeController extends ChangeNotifier {
   }
 
   ThemeData buildThemeData([ThemeData? base]) {
+    final isDark = _current.brightness == Brightness.dark;
     final primario = _parseHex(_empresaColores?['primario']) ?? _current.activeTabStart;
     final acento = _parseHex(_empresaColores?['acento']) ?? _current.accentHighlight;
-    final fondo = _parseHex(_empresaColores?['fondo']) ?? _current.cardSurface;
-    final texto = _parseHex(_empresaColores?['texto']) ?? _current.textPrimary;
+    final fondo = isDark
+        ? _current.cardSurface
+        : (_parseHex(_empresaColores?['fondo']) ?? _current.cardSurface);
+    final texto = isDark
+        ? _current.textPrimary
+        : (_parseHex(_empresaColores?['texto']) ?? _current.textPrimary);
+    final containerBg = _current.workspaceBg;
     final scheme = ColorScheme.fromSeed(
       seedColor: primario,
       brightness: _current.brightness,
       error: _current.dangerColor,
       onSurface: texto,
       onSurfaceVariant: _current.textSecondary,
+      outline: _current.borderSubtle,
       outlineVariant: _current.borderSubtle,
       tertiary: acento,
       surface: fondo,
-      surfaceContainerLow: _current.workspaceBg,
+      surfaceContainerLowest: fondo,
+      surfaceContainerLow: containerBg,
+      surfaceContainer: containerBg,
+      surfaceContainerHigh: Color.lerp(containerBg, fondo, 0.5) ?? containerBg,
+      surfaceContainerHighest: Color.lerp(containerBg, _current.borderSubtle, 0.45) ?? containerBg,
     );
     return sandriTheme(base: base, scheme: scheme);
   }

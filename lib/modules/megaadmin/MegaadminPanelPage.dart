@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-import 'package:frenzos/core/theme/WorkSurface.dart';
+import 'package:frenzos/core/widgets/app_skeleton.dart';
 import 'package:frenzos/modules/auth/AuthController.dart';
 import 'package:frenzos/modules/megaadmin/megaadmin_api.dart';
+import 'package:frenzos/modules/megaadmin/megaadmin_ui.dart';
 
 Map<String, dynamic> _map(dynamic value) =>
     value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
@@ -21,14 +22,14 @@ List<Map<String, dynamic>> _list(dynamic value) => value is List
 num _num(dynamic value) => num.tryParse(value?.toString() ?? '') ?? 0;
 
 String _tipoLabel(String tipo) => switch (tipo) {
-  '01' => 'Factura consumidor final',
-  '03' => 'Crédito fiscal',
-  '05' => 'Nota de crédito',
-  '06' => 'Nota de débito',
-  '14' => 'Factura sujeto excluido',
-  '18' => 'Retorno',
-  '100' => 'Documento sujeto excluido',
-  _ => 'DTE $tipo',
+  '01' => 'Factura consumidor final (01)',
+  '03' => 'Crédito fiscal (03)',
+  '05' => 'Nota de crédito (05)',
+  '06' => 'Nota de débito (06)',
+  '14' => 'Factura sujeto excluido (14)',
+  '18' => 'Retorno (18)',
+  '100' => 'Invalidación (100)',
+  _ => 'DTE ($tipo)',
 };
 
 class MegaadminPanelPage extends StatefulWidget {
@@ -47,6 +48,7 @@ class _MegaadminPanelPageState extends State<MegaadminPanelPage> {
 
   DateTime? _desde;
   DateTime? _hasta;
+  String _ambiente = '01';
   int? _empresaId;
   int _requestId = 0;
   bool _ready = false;
@@ -73,6 +75,7 @@ class _MegaadminPanelPageState extends State<MegaadminPanelPage> {
     try {
       final data = await megaadminGetMap('panel', {
         'empresaId': empresaId,
+        'ambiente': _ambiente,
         'desde': megaadminIsoDate(_desde),
         'hasta': megaadminIsoDate(_hasta),
       });
@@ -98,6 +101,12 @@ class _MegaadminPanelPageState extends State<MegaadminPanelPage> {
       _error = null;
     });
     unawaited(_fetch(_empresaId, _requestId));
+  }
+
+  void _setAmbiente(String next) {
+    if (next == _ambiente) return;
+    setState(() => _ambiente = next);
+    _reload();
   }
 
   Future<void> _pickFecha({required bool desde}) async {
@@ -136,59 +145,58 @@ class _MegaadminPanelPageState extends State<MegaadminPanelPage> {
     _reload();
   }
 
+  String _dateRangeLabel() {
+    if (_desde == null && _hasta == null) return 'Desde - Hasta';
+    final d = _desde == null ? '...' : _date.format(_desde!);
+    final h = _hasta == null ? '...' : _date.format(_hasta!);
+    return '$d - $h';
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
     final selected = auth.megaadminEmpresaSeleccionada;
-    final scope = selected == null
-        ? 'Todas las empresas'
-        : selected['nombre'].toString();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        WorkSurface(
-          padding: const EdgeInsets.all(12),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.filter_alt_outlined, size: 18),
-                  const SizedBox(width: 6),
-                  Text('Ámbito: '),
-                  Text(
-                    scope,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ],
+        MegaadminPageHeader(
+          title: 'Resumen general',
+          subtitle: selected == null
+              ? 'Vista general y actividad del negocio'
+              : 'Vista filtrada: ${selected['nombre']}',
+          actions: [
+            if (selected != null)
+              MegaadminOutlinedButton(
+                label: 'Ver todas',
+                icon: Icons.filter_alt_off_outlined,
+                onPressed: () => auth.selectMegaadminEmpresa(null),
               ),
-              OutlinedButton.icon(
-                onPressed: () => _pickFecha(desde: true),
-                icon: const Icon(Icons.event_outlined, size: 17),
-                label: Text(_desde == null ? 'Desde' : _date.format(_desde!)),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => _pickFecha(desde: false),
-                icon: const Icon(Icons.event_outlined, size: 17),
-                label: Text(_hasta == null ? 'Hasta' : _date.format(_hasta!)),
-              ),
-              if (_desde != null || _hasta != null)
-                TextButton.icon(
-                  onPressed: _clearFechas,
-                  icon: const Icon(Icons.close_rounded, size: 17),
-                  label: const Text('Limpiar fechas'),
-                ),
-              IconButton(
-                tooltip: 'Actualizar panel megaadmin',
-                onPressed: _loading ? null : _reload,
-                icon: const Icon(Icons.refresh_rounded),
-              ),
-            ],
-          ),
+            MegaadminOutlinedButton(
+              label: 'Actualizar',
+              icon: Icons.refresh_rounded,
+              onPressed: _loading ? null : _reload,
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _AmbienteSegmentBar(
+              value: _ambiente,
+              onChanged: _setAmbiente,
+            ),
+            MegaadminDateRangeButton(
+              label: _dateRangeLabel(),
+              hasValue: _desde != null || _hasta != null,
+              onPickDesde: () => _pickFecha(desde: true),
+              onPickHasta: () => _pickFecha(desde: false),
+              onClear: _clearFechas,
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         Expanded(child: _buildBody(context, selectedId: auth.megaadminEmpresaId)),
@@ -196,9 +204,134 @@ class _MegaadminPanelPageState extends State<MegaadminPanelPage> {
     );
   }
 
+  Widget _buildPanelSkeleton() {
+    return SkeletonShimmer(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cols = constraints.maxWidth >= 900 ? 5 : 2;
+                const spacing = 10.0;
+                final itemWidth = (constraints.maxWidth - spacing * (cols - 1)) / cols;
+                return Wrap(
+                  spacing: spacing,
+                  runSpacing: spacing,
+                  children: List.generate(
+                    5,
+                    (i) => SizedBox(
+                      width: itemWidth,
+                      child: SkeletonStaggerItem(
+                        index: i,
+                        child: const MegaadminPanelSurface(
+                          padding: EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SkeletonBone(width: 96, height: 11),
+                              SizedBox(height: 10),
+                              SkeletonBone(width: 120, height: 22, borderRadius: 5),
+                              SizedBox(height: 6),
+                              SkeletonBone(width: 100, height: 10),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 980;
+                const leftCard = SkeletonStaggerItem(
+                  index: 5,
+                  child: MegaadminPanelSurface(
+                    padding: EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SkeletonBone(width: 160, height: 14),
+                        SizedBox(height: 14),
+                        SkeletonBone(height: 44, borderRadius: 6),
+                        SizedBox(height: 10),
+                        SkeletonBone(height: 44, borderRadius: 6),
+                      ],
+                    ),
+                  ),
+                );
+                const rightCol = Column(
+                  children: [
+                    SkeletonStaggerItem(
+                      index: 6,
+                      child: MegaadminPanelSurface(
+                        padding: EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SkeletonBone(width: 160, height: 14),
+                            SizedBox(height: 14),
+                            SkeletonBone(height: 14),
+                            SizedBox(height: 6),
+                            SkeletonBone(height: 5, borderRadius: 99),
+                            SizedBox(height: 14),
+                            SkeletonBone(height: 14),
+                            SizedBox(height: 6),
+                            SkeletonBone(height: 5, borderRadius: 99),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 12),
+                    SkeletonStaggerItem(
+                      index: 7,
+                      child: MegaadminPanelSurface(
+                        padding: EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SkeletonBone(width: 140, height: 14),
+                            SizedBox(height: 14),
+                            SkeletonBone(height: 12),
+                            SizedBox(height: 6),
+                            SkeletonBone(height: 6, borderRadius: 99),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+                if (!wide) {
+                  return const Column(
+                    children: [
+                      leftCard,
+                      SizedBox(height: 12),
+                      rightCol,
+                    ],
+                  );
+                }
+                return const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 6, child: leftCard),
+                    SizedBox(width: 12),
+                    Expanded(flex: 4, child: rightCol),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildBody(BuildContext context, {required int? selectedId}) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final p = MegaadminPalette.of(context);
     if (_error != null && _data == null) {
       return Center(
         child: Column(
@@ -207,276 +340,307 @@ class _MegaadminPanelPageState extends State<MegaadminPanelPage> {
             Text(
               _error!,
               textAlign: TextAlign.center,
-              style: TextStyle(color: colors.error),
+              style: TextStyle(color: p.red, fontSize: 13),
             ),
             const SizedBox(height: 10),
-            OutlinedButton(
-              onPressed: _reload,
-              child: const Text('Reintentar'),
-            ),
+            MegaadminOutlinedButton(label: 'Reintentar', onPressed: _reload),
           ],
         ),
       );
     }
     final data = _data;
-    if (data == null) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    if (data == null) return _buildPanelSkeleton();
 
     final resumen = _map(data['resumen']);
     final totales = _map(resumen['totales']);
     final porTipo = _list(resumen['porTipo']);
-    final porEstado = _list(resumen['porEstado']);
-    final empresas = _list(data['empresas']);
+    final totalesGenerales = _map(data['totalesGenerales']);
+    final totalGeneralImporte = _num(totalesGenerales['importe']).toDouble();
+    final empresas = _list(data['empresas'])
+      ..sort((a, b) {
+        final cmp = _num(b['importe']).compareTo(_num(a['importe']));
+        if (cmp != 0) return cmp;
+        return _num(b['documentos']).compareTo(_num(a['documentos']));
+      });
+
     final auth = context.watch<AuthController>();
-    final empresaCount =
-        auth.megaadminEmpresas.isNotEmpty
-            ? auth.megaadminEmpresas.length
-            : empresas.length;
+    final empresaCount = auth.megaadminEmpresas.isNotEmpty
+        ? auth.megaadminEmpresas.length
+        : empresas.length;
+    final empresasActivas = empresas.where((e) => e['activa'] == true).length;
+    final empresasPendientes = empresas.where((e) {
+      final cfg = (e['estadoConfiguracion'] ?? e['estado_configuracion'] ?? '')
+          .toString()
+          .toUpperCase();
+      return cfg != 'ACTIVA';
+    }).length;
+
+    final importeTotal = _num(totales['importe']).toDouble();
+    final gravadaTotal = _num(totales['gravada']).toDouble();
+    final ivaTotal = _num(totales['iva']).toDouble();
+    final docsAprobados = _num(totales['documentos']).toDouble();
+    final docsNoAprobados = _num(totales['noAprobados']).toDouble();
+    final totalEmitidos = docsAprobados + docsNoAprobados;
+    final tasaAprobacion = totalEmitidos > 0 ? (docsAprobados / totalEmitidos) : 0.0;
+    final usuariosTotal = _num(totales['usuarios']).toInt();
+    final ivaPct = gravadaTotal > 0 ? (ivaTotal / gravadaTotal * 100) : 0.0;
 
     return RefreshIndicator(
-      onRefresh: () async {
-        _reload();
-      },
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: 16),
-        children: [
-          if (_error != null) ...[
-            Text(
-              'No se pudo actualizar: $_error',
-              style: TextStyle(color: colors.error, fontSize: 12.5),
-            ),
-            const SizedBox(height: 8),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Resumen consolidado del ámbito seleccionado',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              if (_loading)
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final count = constraints.maxWidth >= 980
+      onRefresh: () async => _reload(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 1020;
+          final kpiCols = constraints.maxWidth >= 1020
+              ? 5
+              : constraints.maxWidth >= 680
                   ? 3
-                  : constraints.maxWidth >= 560
-                  ? 2
-                  : 1;
-              final width = (constraints.maxWidth - (count - 1) * 12) / count;
-              final metrics = [
-                (
-                  'Documentos',
-                  _number.format(_num(totales['documentos'])),
-                  Icons.receipt_long_outlined,
-                ),
-                (
-                  'Importe',
-                  _currency.format(_num(totales['importe'])),
-                  Icons.attach_money_rounded,
-                ),
-                (
-                  'Gravada',
-                  _currency.format(_num(totales['gravada'])),
-                  Icons.account_balance_wallet_outlined,
-                ),
-                (
-                  'IVA',
-                  _currency.format(_num(totales['iva'])),
-                  Icons.percent_rounded,
-                ),
-                (
-                  'Usuarios',
-                  _number.format(_num(totales['usuarios'])),
-                  Icons.people_outline_rounded,
-                ),
-                (
-                  'No aprobados',
-                  _number.format(_num(totales['noAprobados'])),
-                  Icons.error_outline_rounded,
-                ),
-              ];
-              return Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final (index, metric) in metrics.indexed)
-                    SizedBox(
-                      width: width,
-                      child: _PanelMetricCard(
-                        label: metric.$1,
-                        value: metric.$2,
-                        icon: metric.$3,
-                        prominent: index == 1,
-                        companyCount: index == 0 ? empresaCount : null,
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 18),
-          Text(
-            'Empresas',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+                  : 2;
+          const kpiGap = 10.0;
+          final kpiWidth = (constraints.maxWidth - (kpiCols - 1) * kpiGap) / kpiCols;
+
+          final kpis = [
+            (
+              label: 'Importe total',
+              value: '${_currency.format(importeTotal)} USD',
+              sub: '${_number.format(docsAprobados)} documentos procesados',
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Toca una empresa para filtrar el panel',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
+            (
+              label: 'Monto Gravado',
+              value: '${_currency.format(gravadaTotal)} USD',
+              sub: 'Sujeto a IVA',
             ),
-          ),
-          const SizedBox(height: 10),
-          if (empresas.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
-              child: Center(child: Text('Sin empresas registradas.')),
-            )
-          else
-            for (final empresa in empresas) ...[
-              _CompanySummaryCard(
-                empresa: empresa,
-                selected:
-                    int.tryParse(empresa['id'].toString()) == selectedId,
-                currency: _currency,
-                number: _number,
-                onTap: () => context.read<AuthController>()
-                    .selectMegaadminEmpresa(
-                      int.tryParse(empresa['id'].toString()),
-                    ),
+            (
+              label: 'IVA Total',
+              value: '${_currency.format(ivaTotal)} USD',
+              sub: gravadaTotal > 0 ? '${ivaPct.toStringAsFixed(1)}% promedio' : 'Sin base gravada',
+            ),
+            (
+              label: 'Empresas registradas',
+              value: '$empresaCount ${empresaCount == 1 ? 'empresa' : 'empresas'}',
+              sub: '$empresasActivas activas · $empresasPendientes pendientes',
+            ),
+            (
+              label: 'Usuarios activos',
+              value: '${_number.format(usuariosTotal)} ${usuariosTotal == 1 ? 'usuario' : 'usuarios'}',
+              sub: 'En $empresaCount ${empresaCount == 1 ? 'empresa' : 'empresas'}',
+            ),
+          ];
+
+          final leftActividad = _ActividadEmpresasCard(
+            empresas: empresas,
+            selectedId: selectedId,
+            totalGeneralImporte: totalGeneralImporte,
+            currency: _currency,
+            number: _number,
+            onSelectEmpresa: (id) => auth.selectMegaadminEmpresa(id),
+          );
+
+          final rightCol = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Distribución y Estados',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: p.textPrimary,
+                ),
               ),
               const SizedBox(height: 10),
+              _PorTipoCard(
+                rows: porTipo,
+                totalImporte: importeTotal,
+                currency: _currency,
+                number: _number,
+              ),
+              const SizedBox(height: 12),
+              _EstadoTransmisionCard(
+                aprobados: docsAprobados.toInt(),
+                noAprobados: docsNoAprobados.toInt(),
+                tasaAprobacion: tasaAprobacion,
+                hasDocs: totalEmitidos > 0,
+                number: _number,
+              ),
             ],
-          const SizedBox(height: 8),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 780;
-              final tipoCard = _DistributionCard(
-                title: 'Por tipo de documento',
-                icon: Icons.pie_chart_outline_rounded,
-                rows: [
-                  for (final row in porTipo)
-                    (
-                      label: _tipoLabel(row['tipo'].toString()),
-                      value: _currency.format(_num(row['importe'])),
-                      detail:
-                          '${_number.format(_num(row['documentos']))} docs · Gravada ${_currency.format(_num(row['gravada']))} · IVA ${_currency.format(_num(row['iva']))}',
-                      weight: _num(row['importe']).toDouble(),
+          );
+
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 16),
+            children: [
+              if (_error != null) ...[
+                Text(
+                  'No se pudo actualizar: $_error',
+                  style: TextStyle(color: p.red, fontSize: 12),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (_loading)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: LinearProgressIndicator(
+                      minHeight: 2,
+                      color: p.primary,
+                      backgroundColor: p.surfaceMuted,
                     ),
-                ],
-                emptyLabel: 'Sin documentos aprobados en el período.',
-              );
-              final estadoCard = _DistributionCard(
-                title: 'Por estado',
-                icon: Icons.fact_check_outlined,
-                rows: [
-                  for (final row in porEstado)
-                    (
-                      label: row['estado'].toString(),
-                      value: _number.format(_num(row['documentos'])),
-                      detail:
-                          'Importe ${_currency.format(_num(row['importe']))}',
-                      weight: _num(row['documentos']).toDouble(),
-                    ),
-                ],
-                emptyLabel: 'Sin documentos en el período.',
-              );
-              if (!wide) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [tipoCard, const SizedBox(height: 12), estadoCard],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+                ),
+              Wrap(
+                spacing: kpiGap,
+                runSpacing: kpiGap,
                 children: [
-                  Expanded(child: tipoCard),
-                  const SizedBox(width: 12),
-                  Expanded(child: estadoCard),
+                  for (final k in kpis)
+                    SizedBox(
+                      width: kpiWidth,
+                      child: _KpiCard(label: k.label, value: k.value, sub: k.sub),
+                    ),
                 ],
-              );
-            },
-          ),
+              ),
+              const SizedBox(height: 16),
+              if (wide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 6, child: leftActividad),
+                    const SizedBox(width: 14),
+                    Expanded(flex: 4, child: rightCol),
+                  ],
+                )
+              else ...[
+                leftActividad,
+                const SizedBox(height: 14),
+                rightCol,
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AmbienteSegmentBar extends StatelessWidget {
+  const _AmbienteSegmentBar({
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = MegaadminPalette.of(context);
+    const items = [
+      (value: '', label: 'Todas'),
+      (value: '01', label: 'Producción (01)'),
+      (value: '00', label: 'Pruebas (00)'),
+    ];
+
+    return Container(
+      height: 34,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: p.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final item in items) ...[
+            Builder(
+              builder: (_) {
+                final selected = value == item.value;
+                return InkWell(
+                  onTap: () => onChanged(item.value),
+                  borderRadius: BorderRadius.circular(4),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected ? p.primary.withValues(alpha: 0.16) : Colors.transparent,
+                      borderRadius: BorderRadius.circular(4),
+                      border: selected
+                          ? Border.all(color: p.primary.withValues(alpha: 0.45))
+                          : null,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (selected && item.value.isNotEmpty) ...[
+                          Icon(Icons.check_rounded, size: 13, color: p.sky),
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
+                          item.label,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                            color: selected ? p.sky : p.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _PanelMetricCard extends StatelessWidget {
-  const _PanelMetricCard({
+class _KpiCard extends StatelessWidget {
+  const _KpiCard({
     required this.label,
     required this.value,
-    required this.icon,
-    this.prominent = false,
-    this.companyCount,
+    required this.sub,
   });
 
   final String label;
   final String value;
-  final IconData icon;
-  final bool prominent;
-  final int? companyCount;
+  final String sub;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return WorkSurface(
-      padding: const EdgeInsets.all(14),
+    final p = MegaadminPalette.of(context);
+    return MegaadminPanelSurface(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(
-                icon,
-                size: 18,
-                color: prominent ? colors.primary : colors.onSurfaceVariant,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  label,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (companyCount != null)
-                Text(
-                  '$companyCount empresas',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-            ],
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              color: p.textMuted,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: prominent ? colors.primary : colors.onSurface,
-              letterSpacing: -0.5,
+            style: p.tabularStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: p.textPrimary,
+              letterSpacing: -0.35,
             ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: p.tabularStyle(fontSize: 11, color: p.textMuted),
           ),
         ],
       ),
@@ -484,276 +648,470 @@ class _PanelMetricCard extends StatelessWidget {
   }
 }
 
-class _CompanySummaryCard extends StatefulWidget {
-  const _CompanySummaryCard({
-    required this.empresa,
-    required this.selected,
+class _ActividadEmpresasCard extends StatelessWidget {
+  const _ActividadEmpresasCard({
+    required this.empresas,
+    required this.selectedId,
+    required this.totalGeneralImporte,
     required this.currency,
     required this.number,
-    required this.onTap,
+    required this.onSelectEmpresa,
   });
 
-  final Map<String, dynamic> empresa;
-  final bool selected;
+  final List<Map<String, dynamic>> empresas;
+  final int? selectedId;
+  final double totalGeneralImporte;
   final NumberFormat currency;
   final NumberFormat number;
-  final VoidCallback onTap;
-
-  @override
-  State<_CompanySummaryCard> createState() => _CompanySummaryCardState();
-}
-
-class _CompanySummaryCardState extends State<_CompanySummaryCard> {
-  bool _hovered = false;
+  final ValueChanged<int?> onSelectEmpresa;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final empresa = widget.empresa;
-    final activa = empresa['activa'] == true;
-    final estado = (empresa['estado_configuracion'] ?? '').toString();
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: widget.selected
-                  ? colors.primary
-                  : colors.outlineVariant.withValues(
-                      alpha: _hovered ? 1.0 : 0.65,
-                    ),
-              width: widget.selected ? 1.8 : 1.0,
-            ),
-            color: widget.selected
-                ? colors.primaryContainer.withValues(alpha: 0.25)
-                : colors.surface,
-          ),
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      empresa['nombre']?.toString() ?? 'Empresa',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _MiniBadge(
-                    label: activa ? 'Activa' : 'Inactiva',
-                    color: activa ? const Color(0xFF087A55) : colors.error,
-                  ),
-                  if (estado.isNotEmpty) ...[
-                    const SizedBox(width: 6),
-                    _MiniBadge(
-                      label: estado,
-                      color: estado == 'ACTIVA'
-                          ? const Color(0xFF087A55)
-                          : const Color(0xFFD97706),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'ID ${empresa['id']} · ${empresa['esquema']} · ${widget.number.format(_num(empresa['usuarios']))} usuarios',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 16,
-                runSpacing: 6,
-                children: [
-                  _InlineStat(
-                    label: 'Documentos',
-                    value: widget.number.format(_num(empresa['documentos'])),
-                  ),
-                  _InlineStat(
-                    label: 'Importe',
-                    value: widget.currency.format(_num(empresa['importe'])),
-                  ),
-                  _InlineStat(
-                    label: 'No aprobados',
-                    value: widget.number.format(_num(empresa['noAprobados'])),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
+    final p = MegaadminPalette.of(context);
 
-class _InlineStat extends StatelessWidget {
-  const _InlineStat({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+          'Actividad por Empresa',
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: p.textPrimary,
           ),
         ),
-        Text(
-          value,
-          style: theme.textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+        const SizedBox(height: 10),
+        MegaadminPanelSurface(
+          child: empresas.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
+                  child: Center(
+                    child: Text(
+                      'Sin empresas registradas.',
+                      style: TextStyle(color: p.textMuted, fontSize: 13),
+                    ),
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: p.surfaceHeader,
+                        border: Border(bottom: BorderSide(color: p.border)),
+                      ),
+                      child: const Row(
+                        children: [
+                          Expanded(flex: 32, child: MegaadminTableHeaderText('EMPRESA')),
+                          SizedBox(width: 8),
+                          Expanded(flex: 10, child: MegaadminTableHeaderText('DOCS', align: TextAlign.right)),
+                          SizedBox(width: 10),
+                          Expanded(flex: 20, child: MegaadminTableHeaderText('IMPORTE', align: TextAlign.right)),
+                          SizedBox(width: 10),
+                          Expanded(flex: 12, child: MegaadminTableHeaderText('APORTE %', align: TextAlign.right)),
+                          SizedBox(width: 12),
+                          Expanded(flex: 20, child: MegaadminTableHeaderText('ESTADO')),
+                        ],
+                      ),
+                    ),
+                    for (final (idx, empresa) in empresas.indexed)
+                      Builder(
+                        builder: (_) {
+                          final id = int.tryParse(empresa['id'].toString());
+                          final isSelected = id != null && id == selectedId;
+                          final activa = empresa['activa'] == true;
+                          final estadoCfg = (empresa['estadoConfiguracion'] ??
+                                  empresa['estado_configuracion'] ??
+                                  '')
+                              .toString()
+                              .toUpperCase();
+                          final docs = _num(empresa['documentos']).toInt();
+                          final imp = _num(empresa['importe']).toDouble();
+                          final share = totalGeneralImporte > 0
+                              ? (imp / totalGeneralImporte * 100)
+                              : 0.0;
+                          final esMayorAporte = idx == 0 && imp > 0;
+                          final users = _num(empresa['usuarios']).toInt();
+                          final statusLabel = !activa
+                              ? 'Inactiva'
+                              : estadoCfg == 'ACTIVA'
+                                  ? 'Activa'
+                                  : 'Pendiente firma';
+                          final statusColor = !activa
+                              ? p.red
+                              : estadoCfg == 'ACTIVA'
+                                  ? p.emerald
+                                  : p.amber;
+
+                          return MegaadminHoverRow(
+                            showDivider: true,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                            onTap: id == null
+                                ? null
+                                : () => onSelectEmpresa(isSelected ? null : id),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  flex: 32,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        empresa['nombre']?.toString() ?? 'Empresa',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: isSelected ? p.sky : p.textPrimary,
+                                          height: 1.25,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'ID ${empresa['id']} · $users ${users == 1 ? 'usuario' : 'usuarios'}',
+                                        style: p.tabularStyle(fontSize: 10.5, color: p.textMuted),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  flex: 10,
+                                  child: Text(
+                                    number.format(docs),
+                                    textAlign: TextAlign.right,
+                                    style: p.tabularStyle(fontSize: 12, color: p.textPrimary),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  flex: 20,
+                                  child: Text(
+                                    '${currency.format(imp)} USD',
+                                    textAlign: TextAlign.right,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: p.tabularStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: p.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  flex: 12,
+                                  child: Text(
+                                    '${share.toStringAsFixed(1)}%',
+                                    textAlign: TextAlign.right,
+                                    style: p.tabularStyle(fontSize: 11.5, color: p.textPrimary),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  flex: 20,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      MegaadminDotBadge(label: statusLabel, color: statusColor),
+                                      if (esMayorAporte) ...[
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          'Mayor aporte',
+                                          style: TextStyle(fontSize: 10, color: p.textMuted),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                      child: Column(
+                        children: [
+                          for (final (idx, empresa) in empresas.indexed) ...[
+                            Builder(
+                              builder: (_) {
+                                final imp = _num(empresa['importe']).toDouble();
+                                final pct = totalGeneralImporte > 0
+                                    ? (imp / totalGeneralImporte).clamp(0.0, 1.0)
+                                    : 0.0;
+                                return Padding(
+                                  padding: EdgeInsets.only(bottom: idx < empresas.length - 1 ? 8 : 0),
+                                  child: Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 180,
+                                        child: Text(
+                                          empresa['nombre']?.toString() ?? 'Empresa',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(fontSize: 11, color: p.textMuted),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(99),
+                                          child: LinearProgressIndicator(
+                                            value: pct,
+                                            minHeight: 5,
+                                            backgroundColor: p.surfaceMuted,
+                                            color: p.textMuted.withValues(alpha: 0.7),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      SizedBox(
+                                        width: 44,
+                                        child: Text(
+                                          '${(pct * 100).toStringAsFixed(pct == 1 || pct == 0 ? 0 : 1)}%',
+                                          textAlign: TextAlign.right,
+                                          style: p.tabularStyle(fontSize: 11, color: p.textMuted),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ],
     );
   }
 }
 
-class _MiniBadge extends StatelessWidget {
-  const _MiniBadge({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _DistributionCard extends StatelessWidget {
-  const _DistributionCard({
-    required this.title,
-    required this.icon,
+class _PorTipoCard extends StatelessWidget {
+  const _PorTipoCard({
     required this.rows,
-    required this.emptyLabel,
+    required this.totalImporte,
+    required this.currency,
+    required this.number,
   });
 
-  final String title;
-  final IconData icon;
-  final List<({String label, String value, String detail, double weight})>
-  rows;
-  final String emptyLabel;
+  final List<Map<String, dynamic>> rows;
+  final double totalImporte;
+  final NumberFormat currency;
+  final NumberFormat number;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    double maxWeight = 0;
-    for (final row in rows) {
-      if (row.weight > maxWeight) maxWeight = row.weight;
+    final p = MegaadminPalette.of(context);
+    double maxImp = totalImporte;
+    if (maxImp <= 0) {
+      for (final r in rows) {
+        final v = _num(r['importe']).toDouble();
+        if (v > maxImp) maxImp = v;
+      }
     }
-    return WorkSurface(
-      padding: const EdgeInsets.all(16),
+
+    return MegaadminPanelSurface(
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: colors.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+              Icon(Icons.description_outlined, size: 15, color: p.textMuted),
+              const SizedBox(width: 6),
+              Text(
+                'Por tipo de documento',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: p.textPrimary,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           if (rows.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                emptyLabel,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
+            Text(
+              'Sin documentos aprobados en el período.',
+              style: TextStyle(fontSize: 12, color: p.textMuted),
             )
           else
-            for (final row in rows) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      row.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+            for (final (idx, row) in rows.indexed) ...[
+              Builder(
+                builder: (_) {
+                  final imp = _num(row['importe']).toDouble();
+                  final docs = _num(row['documentos']).toInt();
+                  final grav = _num(row['gravada']).toDouble();
+                  final iva = _num(row['iva']).toDouble();
+                  final ratio = maxImp > 0 ? (imp / maxImp).clamp(0.0, 1.0) : 0.0;
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: idx < rows.length - 1 ? 12 : 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _tipoLabel(row['tipo'].toString()),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: p.textPrimary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${currency.format(imp)} USD',
+                              style: p.tabularStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: p.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${number.format(docs)} docs · Gravado ${currency.format(grav)} · IVA ${currency.format(iva)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: p.tabularStyle(fontSize: 10.5, color: p.textMuted),
+                        ),
+                        const SizedBox(height: 5),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(99),
+                          child: LinearProgressIndicator(
+                            value: ratio,
+                            minHeight: 4.5,
+                            backgroundColor: p.surfaceMuted,
+                            color: p.textMuted.withValues(alpha: 0.75),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    row.value,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
+                  );
+                },
               ),
-              const SizedBox(height: 3),
-              Text(
-                row.detail,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              if (maxWeight > 0) ...[
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    minHeight: 5,
-                    value: (row.weight / maxWeight).clamp(0.0, 1.0),
-                    backgroundColor: colors.surfaceContainerHighest,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
             ],
+        ],
+      ),
+    );
+  }
+}
+
+class _EstadoTransmisionCard extends StatelessWidget {
+  const _EstadoTransmisionCard({
+    required this.aprobados,
+    required this.noAprobados,
+    required this.tasaAprobacion,
+    required this.hasDocs,
+    required this.number,
+  });
+
+  final int aprobados;
+  final int noAprobados;
+  final double tasaAprobacion;
+  final bool hasDocs;
+  final NumberFormat number;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = MegaadminPalette.of(context);
+    final total = aprobados + noAprobados;
+    final okPct = total > 0 ? (aprobados / total * 100) : 0.0;
+    final errPct = total > 0 ? (noAprobados / total * 100) : 0.0;
+    final badgeColor = !hasDocs
+        ? p.textMuted
+        : tasaAprobacion >= 0.9
+            ? p.emerald
+            : p.amber;
+
+    return MegaadminPanelSurface(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.verified_outlined, size: 15, color: p.textMuted),
+              const SizedBox(width: 6),
+              Text(
+                'Estado de transmisión',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: p.textPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Aprobado MH', style: TextStyle(fontSize: 12, color: p.textPrimary)),
+              Text(
+                '${number.format(aprobados)} documentos (${okPct.toStringAsFixed(0)}%)',
+                style: p.tabularStyle(fontSize: 11.5, color: p.textMuted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: total > 0 ? (aprobados / total).clamp(0.0, 1.0) : 0.0,
+              minHeight: 5,
+              backgroundColor: p.surfaceMuted,
+              color: p.emerald,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('No aprobados / Errores', style: TextStyle(fontSize: 12, color: p.textPrimary)),
+              Text(
+                '${number.format(noAprobados)} documentos (${errPct.toStringAsFixed(0)}%)',
+                style: p.tabularStyle(fontSize: 11.5, color: p.textMuted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: total > 0 ? (noAprobados / total).clamp(0.0, 1.0) : 0.0,
+              minHeight: 5,
+              backgroundColor: p.surfaceMuted,
+              color: noAprobados > 0 ? p.red : p.surfaceMuted,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              MegaadminPillBadge(
+                label: hasDocs ? '${(tasaAprobacion * 100).round()}%' : '—',
+                color: badgeColor,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Tasa de aprobación',
+                style: TextStyle(fontSize: 11.5, color: p.textMuted),
+              ),
+            ],
+          ),
         ],
       ),
     );

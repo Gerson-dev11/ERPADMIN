@@ -160,14 +160,19 @@ class WorkDialog extends StatelessWidget {
                 child: SafeArea(child: contents),
               )
             : Dialog(
+                backgroundColor: colors.surface,
+                surfaceTintColor: Colors.transparent,
                 insetPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 20,
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: effectiveWidth),
-                  child: SizedBox(width: effectiveWidth, child: contents),
+                child: Material(
+                  color: colors.surface,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: effectiveWidth),
+                    child: SizedBox(width: effectiveWidth, child: contents),
+                  ),
                 ),
               ),
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frenzos/core/widgets/app_skeleton.dart';
 import 'package:frenzos/core/widgets/app_status_badge.dart';
 import 'package:frenzos/modules/clientes/Models/ClientesModel.dart';
 
@@ -55,15 +56,143 @@ class ClientsTable extends StatelessWidget {
     ColorScheme colors,
   ) {
     if (isLoading) {
-      return ListView.separated(
-        padding: const EdgeInsets.all(14),
+      return StaggeredSkeletonList(
         itemCount: 6,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (_, _) => Container(
-          height: 52,
+        spacing: 0,
+        separator: Divider(
+          height: 1,
+          color: colors.outlineVariant.withValues(alpha: 0.4),
+        ),
+        header: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: colors.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(10),
+            border: Border(
+              bottom: BorderSide(
+                color: colors.outlineVariant.withValues(alpha: 0.6),
+              ),
+            ),
+          ),
+          child: const Row(
+            children: [
+              Expanded(
+                flex: 4,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SkeletonBone(width: 148, height: 10, borderRadius: 4),
+                ),
+              ),
+              SizedBox(width: 12),
+              SizedBox(
+                width: 170,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SkeletonBone(width: 96, height: 10, borderRadius: 4),
+                ),
+              ),
+              SizedBox(width: 12),
+              SizedBox(
+                width: 84,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SkeletonBone(width: 38, height: 10, borderRadius: 4),
+                ),
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                flex: 3,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SkeletonBone(width: 72, height: 10, borderRadius: 4),
+                ),
+              ),
+              SizedBox(width: 12),
+              SizedBox(
+                width: 82,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: SkeletonBone(width: 58, height: 10, borderRadius: 4),
+                ),
+              ),
+            ],
+          ),
+        ),
+        itemBuilder: (_, index) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 4,
+                child: Row(
+                  children: [
+                    const SkeletonBone(width: 34, height: 34, borderRadius: 10),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SkeletonBone(
+                            width: index.isEven ? 200 : 165,
+                            height: 13,
+                            borderRadius: 4,
+                          ),
+                          const SizedBox(height: 5),
+                          const SkeletonBone(
+                            width: 140,
+                            height: 10,
+                            borderRadius: 4,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              const SizedBox(
+                width: 170,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBone(width: 112, height: 12, borderRadius: 4),
+                    SizedBox(height: 5),
+                    SkeletonBone(width: 64, height: 10, borderRadius: 4),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              const SizedBox(
+                width: 84,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SkeletonBone(width: 68, height: 22, borderRadius: 999),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBone(width: 90, height: 11, borderRadius: 4),
+                    SizedBox(height: 5),
+                    SkeletonBone(width: 150, height: 10, borderRadius: 4),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              const SizedBox(
+                width: 82,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    SkeletonBone(width: 28, height: 28, borderRadius: 8),
+                    SizedBox(width: 6),
+                    SkeletonBone(width: 28, height: 28, borderRadius: 8),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       );

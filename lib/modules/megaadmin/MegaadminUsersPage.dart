@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -7,11 +6,12 @@ import 'package:provider/provider.dart';
 
 import 'package:frenzos/core/constants/ApiClient.dart';
 import 'package:frenzos/core/constants/ApiConstants.dart';
-import 'package:frenzos/core/theme/WorkDialog.dart';
-import 'package:frenzos/core/theme/WorkSurface.dart';
 import 'package:frenzos/core/utils/CustomToast.dart';
+import 'package:frenzos/core/widgets/app_skeleton.dart';
 import 'package:frenzos/modules/auth/AuthController.dart';
 import 'package:frenzos/modules/megaadmin/megaadmin_api.dart';
+import 'package:frenzos/modules/megaadmin/megaadmin_ui.dart';
+import 'package:frenzos/modules/megaadmin/megaadmin_user_modules.dart';
 
 String _rolLabel(String rol) => switch (rol) {
   'administrador' => 'Administrador',
@@ -143,10 +143,10 @@ class _MegaadminUsersPageState extends State<MegaadminUsersPage> {
 
   Future<void> _crearUsuario() async {
     final auth = context.read<AuthController>();
-    final result = await showDialog<({int empresaId, bool created})>(
+    final result = await showDialog<({int empresaId, bool saved})>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _CrearUsuarioMegaDialog(
+      builder: (_) => MegaadminUserFormDialog(
         empresas: auth.megaadminEmpresas,
         initialEmpresaId:
             auth.megaadminEmpresaId ??
@@ -155,7 +155,7 @@ class _MegaadminUsersPageState extends State<MegaadminUsersPage> {
                 : null),
       ),
     );
-    if (!mounted || result == null || !result.created) return;
+    if (!mounted || result == null || !result.saved) return;
     ToastService.showSuccess(context, 'Usuario creado correctamente.');
     if (auth.megaadminEmpresaId != null &&
         auth.megaadminEmpresaId != result.empresaId) {
@@ -165,73 +165,146 @@ class _MegaadminUsersPageState extends State<MegaadminUsersPage> {
     }
   }
 
+  Future<void> _editarUsuario(Map<String, dynamic> user) async {
+    final auth = context.read<AuthController>();
+    final result = await showDialog<({int empresaId, bool saved})>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => MegaadminUserFormDialog(
+        empresas: auth.megaadminEmpresas,
+        existingUser: user,
+      ),
+    );
+    if (!mounted || result == null || !result.saved) return;
+    ToastService.showSuccess(context, 'Usuario actualizado.');
+    _reload();
+  }
+
+  Future<void> _cambiarClave(Map<String, dynamic> user) async {
+    final empId = int.tryParse((user['empresa_id'] ?? '').toString());
+    final userId = int.tryParse((user['id'] ?? '').toString());
+    if (empId == null || userId == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => MegaadminChangePasswordDialog(
+        empresaId: empId,
+        userId: userId,
+        userName: (user['nombre'] ?? '').toString(),
+      ),
+    );
+    if (!mounted || ok != true) return;
+    ToastService.showSuccess(context, 'Contraseña actualizada.');
+  }
+
+  Future<void> _eliminarUsuario(Map<String, dynamic> user) async {
+    final empId = int.tryParse((user['empresa_id'] ?? '').toString());
+    final userId = int.tryParse((user['id'] ?? '').toString());
+    if (empId == null || userId == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => MegaadminConfirmDialog(
+        title: 'Eliminar usuario',
+        subtitle: (user['empresa_nombre'] ?? '').toString(),
+        message:
+            '¿Eliminar a "${user['nombre']}" de ${user['empresa_nombre'] ?? 'la empresa'}? Esta acción no se puede deshacer.',
+        icon: Icons.delete_outline_rounded,
+        confirmLabel: 'Eliminar',
+        danger: true,
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await readApiResponse(
+        apiClient.delete(
+          megaadminUri('empresas/$empId/usuarios/$userId'),
+          headers: ApiConstants.defaultHeaders,
+        ),
+      );
+      if (!mounted) return;
+      ToastService.showSuccess(context, 'Usuario eliminado.');
+      _reload();
+    } catch (e) {
+      if (mounted) ToastService.showError(context, megaadminError(e));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final pages = _totalPages <= 0 ? 1 : _totalPages;
+    final countLabel = !_hasLoaded && _loading ? null : _number.format(_total);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        WorkSurface(
-          padding: const EdgeInsets.all(12),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 320),
-                child: WorkSearchField(
+        MegaadminPageHeader(
+          title: 'Usuarios',
+          count: countLabel,
+          subtitle: 'Roles y permisos del personal',
+          actions: [
+            MegaadminOutlinedButton(
+              label: 'Actualizar',
+              icon: Icons.refresh_rounded,
+              onPressed: _loading ? null : _reload,
+            ),
+            MegaadminPrimaryButton(
+              label: 'Crear usuario',
+              icon: Icons.add_rounded,
+              onPressed: _crearUsuario,
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                MegaadminSearchInput(
                   controller: _searchCtrl,
-                  hint: 'Buscar usuario por nombre',
+                  hint: 'Buscar usuario por nombre...',
+                  width: 260,
                   onChanged: _onSearchChanged,
-                  onClear: () {
-                    _searchCtrl.clear();
-                    _onSearchChanged('');
-                  },
+                  onClear: () => _onSearchChanged(''),
                 ),
-              ),
-              SizedBox(
-                width: 170,
-                child: DropdownButtonFormField<String>(
+                MegaadminFilterDropdown<String>(
+                  prefix: 'Rol',
                   value: _rol,
-                  isExpanded: true,
-                  isDense: true,
-                  decoration: const InputDecoration(labelText: 'Rol'),
                   items: const [
-                    DropdownMenuItem(value: '', child: Text('Todos')),
-                    DropdownMenuItem(value: 'administrador', child: Text('Administrador')),
-                    DropdownMenuItem(value: 'gerente', child: Text('Gerente')),
-                    DropdownMenuItem(value: 'vendedor', child: Text('Vendedor')),
+                    (value: '', label: 'Todos'),
+                    (value: 'administrador', label: 'Administrador'),
+                    (value: 'gerente', label: 'Gerente'),
+                    (value: 'vendedor', label: 'Vendedor'),
                   ],
-                  onChanged: (value) => _setRol(value ?? ''),
+                  onChanged: _setRol,
                 ),
-              ),
-              SizedBox(
-                width: 150,
-                child: DropdownButtonFormField<String>(
+                MegaadminFilterDropdown<String>(
+                  prefix: 'Estado',
                   value: _activo,
-                  isExpanded: true,
-                  isDense: true,
-                  decoration: const InputDecoration(labelText: 'Estado'),
                   items: const [
-                    DropdownMenuItem(value: '', child: Text('Todos')),
-                    DropdownMenuItem(value: 'true', child: Text('Activos')),
-                    DropdownMenuItem(value: 'false', child: Text('Inactivos')),
+                    (value: '', label: 'Todos'),
+                    (value: 'true', label: 'Activos'),
+                    (value: 'false', label: 'Inactivos'),
                   ],
-                  onChanged: (value) => _setActivo(value ?? ''),
+                  onChanged: _setActivo,
                 ),
-              ),
-              IconButton(
-                tooltip: 'Actualizar usuarios megaadmin',
-                onPressed: _loading ? null : _reload,
-                icon: const Icon(Icons.refresh_rounded),
-              ),
-              FilledButton.icon(
-                onPressed: _crearUsuario,
-                icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                label: const Text('Crear usuario'),
-              ),
-            ],
-          ),
+              ],
+            ),
+            MegaadminPaginationBar(
+              summary: 'Mostrando ${_number.format(_total)} usuarios · Página $_currentPage de $pages',
+              page: _currentPage,
+              totalPages: pages,
+              loading: _loading,
+              onPrev: () => _goToPage(_currentPage - 1),
+              onNext: () => _goToPage(_currentPage + 1),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         Expanded(child: _buildBody(context)),
@@ -239,11 +312,97 @@ class _MegaadminUsersPageState extends State<MegaadminUsersPage> {
     );
   }
 
+  Widget _buildUsersSkeleton(MegaadminPalette p) {
+    return MegaadminTableShell(
+      minWidth: 900,
+      header: const Row(
+        children: [
+          Expanded(flex: 19, child: MegaadminTableHeaderText('USUARIO')),
+          SizedBox(width: 12),
+          Expanded(flex: 24, child: MegaadminTableHeaderText('EMPRESA')),
+          SizedBox(width: 12),
+          Expanded(flex: 13, child: MegaadminTableHeaderText('ROL')),
+          SizedBox(width: 12),
+          Expanded(flex: 20, child: MegaadminTableHeaderText('PERMISOS')),
+          SizedBox(width: 12),
+          Expanded(flex: 12, child: MegaadminTableHeaderText('ESTADO')),
+          SizedBox(width: 12),
+          SizedBox(
+            width: 96,
+            child: MegaadminTableHeaderText('ACCIONES', align: TextAlign.right),
+          ),
+        ],
+      ),
+      body: StaggeredSkeletonList(
+        itemCount: 6,
+        spacing: 0,
+        separator: Divider(height: 1, color: p.border),
+        itemBuilder: (_, index) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 19,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBone(width: index.isEven ? 132 : 112, height: 13),
+                    const SizedBox(height: 5),
+                    const SkeletonBone(width: 64, height: 10),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                flex: 24,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SkeletonBone(width: 180, height: 13),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                flex: 13,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SkeletonBone(width: 82, height: 22, borderRadius: 6),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                flex: 20,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SkeletonBone(width: 140, height: 13),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                flex: 12,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SkeletonBone(width: 68, height: 22, borderRadius: 99),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const SizedBox(
+                width: 96,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: SkeletonBone(width: 78, height: 24, borderRadius: 6),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBody(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final p = MegaadminPalette.of(context);
     if (!_hasLoaded && _loading) {
-      return const Center(child: CircularProgressIndicator());
+      return _buildUsersSkeleton(p);
     }
     if (_error != null && _rows.isEmpty) {
       return Center(
@@ -253,96 +412,99 @@ class _MegaadminUsersPageState extends State<MegaadminUsersPage> {
             Text(
               _error!,
               textAlign: TextAlign.center,
-              style: TextStyle(color: colors.error),
+              style: TextStyle(color: p.red, fontSize: 13),
             ),
             const SizedBox(height: 10),
-            OutlinedButton(onPressed: _reload, child: const Text('Reintentar')),
+            MegaadminOutlinedButton(label: 'Reintentar', onPressed: _reload),
           ],
         ),
       );
     }
 
-    final pages = _totalPages <= 0 ? 1 : _totalPages;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_error != null) ...[
           Text(
             'No se pudo actualizar: $_error',
-            style: TextStyle(color: colors.error, fontSize: 12.5),
+            style: TextStyle(color: p.red, fontSize: 12),
           ),
           const SizedBox(height: 6),
         ],
-        Wrap(
-          spacing: 12,
-          runSpacing: 6,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              '${_number.format(_total)} usuarios · Página $_currentPage de $pages',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: 'Página anterior',
-                  onPressed: _loading || _currentPage <= 1
-                      ? null
-                      : () => _goToPage(_currentPage - 1),
-                  icon: const Icon(Icons.chevron_left_rounded),
-                ),
-                IconButton(
-                  tooltip: 'Página siguiente',
-                  onPressed: _loading || _currentPage >= pages
-                      ? null
-                      : () => _goToPage(_currentPage + 1),
-                  icon: const Icon(Icons.chevron_right_rounded),
-                ),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
         Expanded(
           child: _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? _buildUsersSkeleton(p)
               : _rows.isEmpty
-              ? Center(
-                  child: Text(
-                    'Sin usuarios para los filtros seleccionados.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
+                  ? MegaadminPanelSurface(
+                      child: Center(
+                        child: Text(
+                          'Sin usuarios para los filtros seleccionados.',
+                          style: TextStyle(color: p.textMuted, fontSize: 13),
+                        ),
+                      ),
+                    )
+                  : MegaadminTableShell(
+                      minWidth: 900,
+                      header: const Row(
+                        children: [
+                          Expanded(flex: 19, child: MegaadminTableHeaderText('USUARIO')),
+                          SizedBox(width: 12),
+                          Expanded(flex: 24, child: MegaadminTableHeaderText('EMPRESA')),
+                          SizedBox(width: 12),
+                          Expanded(flex: 13, child: MegaadminTableHeaderText('ROL')),
+                          SizedBox(width: 12),
+                          Expanded(flex: 20, child: MegaadminTableHeaderText('PERMISOS')),
+                          SizedBox(width: 12),
+                          Expanded(flex: 12, child: MegaadminTableHeaderText('ESTADO')),
+                          SizedBox(width: 12),
+                          SizedBox(
+                            width: 96,
+                            child: MegaadminTableHeaderText('ACCIONES', align: TextAlign.right),
+                          ),
+                        ],
+                      ),
+                      body: ListView.builder(
+                        itemCount: _rows.length,
+                        itemBuilder: (context, index) {
+                          final u = _rows[index];
+                          return _UsuarioMegaTableRow(
+                            user: u,
+                            showDivider: index < _rows.length - 1,
+                            onEdit: () => _editarUsuario(u),
+                            onChangePassword: () => _cambiarClave(u),
+                            onDelete: u['protegido'] == true
+                                ? null
+                                : () => _eliminarUsuario(u),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  itemCount: _rows.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) =>
-                      _UsuarioMegaRow(user: _rows[index]),
-                ),
         ),
       ],
     );
   }
 }
 
-class _UsuarioMegaRow extends StatelessWidget {
-  const _UsuarioMegaRow({required this.user});
+class _UsuarioMegaTableRow extends StatelessWidget {
+  const _UsuarioMegaTableRow({
+    required this.user,
+    required this.showDivider,
+    required this.onEdit,
+    required this.onChangePassword,
+    this.onDelete,
+  });
 
   final Map<String, dynamic> user;
+  final bool showDivider;
+  final VoidCallback onEdit;
+  final VoidCallback onChangePassword;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final p = MegaadminPalette.of(context);
     final name = (user['nombre'] ?? '').toString();
-    final rol = (user['rol'] ?? '').toString();
+    final rol = (user['rol'] ?? '').toString().toLowerCase();
     final activo = user['activo'] == true;
     final empresa = (user['empresa_nombre'] ?? '').toString();
     final protegido = user['protegido'] == true;
@@ -350,277 +512,169 @@ class _UsuarioMegaRow extends StatelessWidget {
     final permisos = rawPermisos is List
         ? rawPermisos.map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
         : const <String>[];
-    final permisosText = permisos.isEmpty
+    final esAdminFull =
+        rol == 'administrador' && (permisos.isEmpty || permisos.contains('*'));
+    final permisosSummary = permisos.isEmpty
         ? 'Permisos por rol'
-        : 'Permisos: ${permisos.take(4).join(', ')}${permisos.length > 4 ? '…' : ''}';
+        : '${permisos.take(3).join(', ')}${permisos.length > 3 ? '...' : ''}';
 
-    return WorkSurface(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    final rolColor = switch (rol) {
+      'administrador' => p.textMuted,
+      'vendedor' => p.sky,
+      'gerente' => p.indigo,
+      _ => p.textMuted,
+    };
+
+    return MegaadminHoverRow(
+      showDivider: showDivider,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: colors.primaryContainer,
-            child: Text(
-              name.isNotEmpty ? name[0].toUpperCase() : 'U',
-              style: TextStyle(
-                color: colors.onPrimaryContainer,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
           Expanded(
+            flex: 19,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Wrap(
                   spacing: 6,
-                  runSpacing: 4,
+                  runSpacing: 3,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       name,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: p.textPrimary,
                       ),
                     ),
-                    _Badge(
-                      label: _rolLabel(rol),
-                      color: rol == 'administrador'
-                          ? colors.primary
-                          : rol == 'gerente'
-                          ? const Color(0xFF6366F1)
-                          : const Color(0xFF0D9488),
-                    ),
                     if (protegido)
-                      const _Badge(
+                      MegaadminPillBadge(
                         label: 'Protegido',
-                        color: Color(0xFF6B7280),
+                        color: p.textMuted,
+                        outlinedOnly: true,
                       ),
                   ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
-                  [
-                    if (empresa.isNotEmpty) empresa,
-                    'ID ${user['id']}',
-                    if (user['empresa_id'] != null)
-                      'Empresa ${user['empresa_id']}',
-                  ].join(' · '),
+                  'ID ${user['id'] ?? '—'}',
+                  style: p.tabularStyle(fontSize: 11, color: p.textMuted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 24,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  empresa.isEmpty ? '—' : empresa,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: p.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  permisosText,
+                  'Empresa ${user['empresa_id'] ?? '—'} · ID ${user['id'] ?? '—'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+                  style: p.tabularStyle(fontSize: 11, color: p.textMuted),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          _Badge(
-            label: activo ? 'Activo' : 'Inactivo',
-            color: activo ? const Color(0xFF087A55) : colors.error,
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 13,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: MegaadminPillBadge(
+                label: _rolLabel(rol),
+                color: rolColor,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 20,
+            child: esAdminFull
+                ? Text(
+                    'Todos (*)',
+                    style: p.monoStyle(fontSize: 11.5, color: p.textPrimary),
+                  )
+                : Tooltip(
+                    message: permisos.isEmpty ? 'Permisos asignados por rol' : permisos.join('\n'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          permisos.isEmpty ? 'Por rol' : '${permisos.length} ${permisos.length == 1 ? 'permiso' : 'permisos'}',
+                          style: p.tabularStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          permisosSummary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: p.monoStyle(fontSize: 10.5, color: p.textMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 12,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: MegaadminDotBadge(
+                label: activo ? 'Activo' : 'Inactivo',
+                color: activo ? p.emerald : p.red,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 96,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                MegaadminIconAction(
+                  icon: Icons.tune_rounded,
+                  tooltip: 'Editar módulos y cuenta',
+                  onPressed: onEdit,
+                ),
+                MegaadminIconAction(
+                  icon: Icons.lock_reset_rounded,
+                  tooltip: 'Cambiar contraseña',
+                  onPressed: onChangePassword,
+                ),
+                if (onDelete != null)
+                  MegaadminIconAction(
+                    icon: Icons.delete_outline_rounded,
+                    tooltip: 'Eliminar usuario',
+                    color: p.red.withValues(alpha: 0.85),
+                    onPressed: onDelete,
+                  ),
+              ],
+            ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _CrearUsuarioMegaDialog extends StatefulWidget {
-  const _CrearUsuarioMegaDialog({
-    required this.empresas,
-    required this.initialEmpresaId,
-  });
-
-  final List<Map<String, dynamic>> empresas;
-  final int? initialEmpresaId;
-
-  @override
-  State<_CrearUsuarioMegaDialog> createState() =>
-      _CrearUsuarioMegaDialogState();
-}
-
-class _CrearUsuarioMegaDialogState extends State<_CrearUsuarioMegaDialog> {
-  final _form = GlobalKey<FormState>();
-  final _nombre = TextEditingController();
-  final _clave = TextEditingController();
-  int? _empresaId;
-  String _rol = 'vendedor';
-  bool _saving = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    final ids = widget.empresas
-        .map((e) => int.tryParse(e['id'].toString()))
-        .whereType<int>()
-        .toList();
-    _empresaId = widget.initialEmpresaId != null && ids.contains(widget.initialEmpresaId)
-        ? widget.initialEmpresaId
-        : (ids.isNotEmpty ? ids.first : null);
-  }
-
-  @override
-  void dispose() {
-    _nombre.dispose();
-    _clave.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (_saving) return;
-    if (_empresaId == null) {
-      setState(() => _error = 'Selecciona una empresa.');
-      return;
-    }
-    if (!_form.currentState!.validate()) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await readApiResponse(
-        apiClient.post(
-          megaadminUri('empresas/$_empresaId/usuarios'),
-          headers: ApiConstants.defaultHeaders,
-          body: jsonEncode({
-            'nombre': _nombre.text.trim(),
-            'rol': _rol,
-            'clave': _clave.text,
-          }),
-        ),
-      );
-      if (mounted) Navigator.pop(context, (empresaId: _empresaId!, created: true));
-    } catch (error) {
-      if (mounted) setState(() => _error = megaadminError(error));
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return WorkDialog(
-      title: 'Crear usuario',
-      subtitle: 'Agrega una cuenta dentro de la empresa seleccionada',
-      icon: Icons.person_add_alt_1_rounded,
-      width: 480,
-      busy: _saving,
-      body: Form(
-        key: _form,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DropdownButtonFormField<int>(
-              value: _empresaId,
-              decoration: const InputDecoration(labelText: 'Empresa'),
-              items: [
-                for (final empresa in widget.empresas)
-                  DropdownMenuItem<int>(
-                    value: int.tryParse(empresa['id'].toString()),
-                    child: Text(empresa['nombre'].toString()),
-                  ),
-              ],
-              onChanged: _saving
-                  ? null
-                  : (value) => setState(() => _empresaId = value),
-            ),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _nombre,
-              enabled: !_saving,
-              maxLength: 120,
-              decoration: const InputDecoration(
-                labelText: 'Usuario',
-                counterText: '',
-              ),
-              validator: (value) =>
-                  (value ?? '').trim().length < 2 ? 'Mínimo 2 caracteres.' : null,
-            ),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _clave,
-              enabled: !_saving,
-              obscureText: true,
-              maxLength: 128,
-              decoration: const InputDecoration(
-                labelText: 'Contraseña',
-                hintText: 'Mínimo 8 caracteres',
-                counterText: '',
-              ),
-              validator: (value) =>
-                  (value ?? '').length < 8 ? 'Mínimo 8 caracteres.' : null,
-            ),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              value: _rol,
-              decoration: const InputDecoration(labelText: 'Rol'),
-              items: const [
-                DropdownMenuItem(value: 'vendedor', child: Text('Vendedor')),
-                DropdownMenuItem(value: 'gerente', child: Text('Gerente')),
-                DropdownMenuItem(value: 'administrador', child: Text('Administrador')),
-              ],
-              onChanged: _saving
-                  ? null
-                  : (value) => setState(() => _rol = value ?? 'vendedor'),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(_error!, style: TextStyle(color: colors.error)),
-            ],
-          ],
-        ),
-      ),
-      actions: [
-        OutlinedButton(
-          onPressed: _saving ? null : () => Navigator.pop(context),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          child: Text(_saving ? 'Creando…' : 'Crear cuenta'),
-        ),
-      ],
     );
   }
 }

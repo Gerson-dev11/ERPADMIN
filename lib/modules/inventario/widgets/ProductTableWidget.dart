@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frenzos/core/theme/SandriTheme.dart';
 import 'package:frenzos/core/theme/WorkSurface.dart';
+import 'package:frenzos/core/widgets/app_skeleton.dart';
 import 'package:frenzos/core/widgets/sandri_dropdown_selector.dart';
 import 'package:frenzos/modules/inventario/Model/ProductosModel.dart';
 import 'package:frenzos/modules/inventario/Utils/TableUtils.dart';
@@ -300,86 +301,136 @@ class ProductTableWidget extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           child: SizedBox(
             width: actualWidth,
-            child: Column(
-              children: [
-                Container(
-                  height: 42,
-                  color: isDark
-                      ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.45)
-                      : colorScheme.surfaceContainerLow,
-                  child: Row(
-                    children: [
-                      _buildCell(const _SkeletonBox(height: 12), 5),
-                      _buildCell(const _SkeletonBox(height: 12), 2),
-                      _buildCell(const _SkeletonBox(height: 12), 2),
-                      _buildCell(const _SkeletonBox(height: 12), 2),
-                      _buildCell(const _SkeletonBox(height: 12), 2),
-                      _buildCell(const _SkeletonBox(height: 12), 2),
-                    ],
+            child: StaggeredSkeletonList(
+              itemCount: 10,
+              spacing: 0,
+              header: Container(
+                height: 42,
+                color: isDark
+                    ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.45)
+                    : colorScheme.surfaceContainerLow,
+                child: Row(
+                  children: [
+                    _buildCell(
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: _SkeletonBox(width: 112, height: 11),
+                      ),
+                      5,
+                    ),
+                    _buildCell(
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: _SkeletonBox(width: 72, height: 11),
+                      ),
+                      2,
+                    ),
+                    _buildCell(
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: _SkeletonBox(width: 58, height: 11),
+                      ),
+                      2,
+                    ),
+                    _buildCell(
+                      const _SkeletonBox(width: 44, height: 11),
+                      2,
+                      alignment: Alignment.centerRight,
+                    ),
+                    _buildCell(
+                      const _SkeletonBox(width: 48, height: 11),
+                      2,
+                      alignment: Alignment.centerRight,
+                    ),
+                    if (onEdit != null || onDelete != null)
+                      _buildCell(
+                        const _SkeletonBox(width: 66, height: 11),
+                        2,
+                        alignment: Alignment.center,
+                      ),
+                  ],
+                ),
+              ),
+              itemBuilder: (context, index) => Container(
+                height: 54,
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+                    ),
                   ),
                 ),
-                Expanded(
-                  child: ListView.builder(
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: 10,
-                    itemBuilder: (context, index) {
-                      return Container(
-                        height: 54,
-                        decoration: BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(
-                              color: colorScheme.outlineVariant
-                                  .withValues(alpha: 0.35),
-                            ),
+                child: Row(
+                  children: [
+                    _buildCell(
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _SkeletonBox(
+                            width: index.isEven ? 190 : 155,
+                            height: 14,
                           ),
+                          const SizedBox(height: 5),
+                          const _SkeletonBox(width: 82, height: 11),
+                        ],
+                      ),
+                      5,
+                    ),
+                    _buildCell(
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: SkeletonBone(
+                          width: 84,
+                          height: 24,
+                          borderRadius: 999,
                         ),
-                        child: Row(
+                      ),
+                      2,
+                    ),
+                    _buildCell(
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: SkeletonBone(
+                          width: 76,
+                          height: 24,
+                          borderRadius: 999,
+                        ),
+                      ),
+                      2,
+                    ),
+                    _buildCell(
+                      const SkeletonBone(
+                        width: 38,
+                        height: 22,
+                        borderRadius: 999,
+                      ),
+                      2,
+                      alignment: Alignment.centerRight,
+                    ),
+                    _buildCell(
+                      const _SkeletonBox(width: 56, height: 15),
+                      2,
+                      alignment: Alignment.centerRight,
+                    ),
+                    if (onEdit != null || onDelete != null)
+                      _buildCell(
+                        const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            _buildCell(
-                              const Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _SkeletonBox(width: 190, height: 14),
-                                  SizedBox(height: 5),
-                                  _SkeletonBox(width: 90, height: 11),
-                                ],
-                              ),
-                              5,
-                            ),
-                            _buildCell(const _SkeletonBox(), 2),
-                            _buildCell(const _SkeletonBox(), 2),
-                            _buildCell(
-                              const _SkeletonBox(width: 48),
-                              2,
-                              alignment: Alignment.centerRight,
-                            ),
-                            _buildCell(
-                              const _SkeletonBox(width: 64),
-                              2,
-                              alignment: Alignment.centerRight,
-                            ),
-                            _buildCell(
-                              const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  _SkeletonBox(width: 24, height: 24),
-                                  SizedBox(width: 6),
-                                  _SkeletonBox(width: 24, height: 24),
-                                  SizedBox(width: 6),
-                                  _SkeletonBox(width: 24, height: 24),
-                                ],
-                              ),
-                              2,
-                              alignment: Alignment.center,
-                            ),
+                            _SkeletonBox(width: 26, height: 26),
+                            SizedBox(width: 6),
+                            _SkeletonBox(width: 26, height: 26),
+                            SizedBox(width: 6),
+                            _SkeletonBox(width: 26, height: 26),
                           ],
                         ),
-                      );
-                    },
-                  ),
+                        2,
+                        alignment: Alignment.center,
+                      ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         );
@@ -776,59 +827,21 @@ class _InventoryPaginationFooter extends StatelessWidget {
   }
 }
 
-class _SkeletonBox extends StatefulWidget {
+class _SkeletonBox extends StatelessWidget {
   final double width;
   final double height;
-  final Color? color;
 
   const _SkeletonBox({
     this.width = double.infinity,
     this.height = 16,
-    this.color,
   });
 
   @override
-  State<_SkeletonBox> createState() => _SkeletonBoxState();
-}
-
-class _SkeletonBoxState extends State<_SkeletonBox>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _opacityAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 950),
-    )..repeat(reverse: true);
-    _opacityAnimation =
-        Tween<double>(begin: 0.06, end: 0.16).animate(_controller);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return AnimatedBuilder(
-      animation: _opacityAnimation,
-      builder: (context, child) {
-        return Container(
-          width: widget.width,
-          height: widget.height,
-          decoration: BoxDecoration(
-            color: widget.color ??
-                colorScheme.onSurface.withValues(alpha: _opacityAnimation.value),
-            borderRadius: BorderRadius.circular(8),
-          ),
-        );
-      },
+    return SkeletonBone(
+      width: width,
+      height: height,
+      borderRadius: 6,
     );
   }
 }

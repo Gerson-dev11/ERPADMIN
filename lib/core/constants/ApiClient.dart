@@ -194,9 +194,13 @@ class SessionApiClient extends http.BaseClient {
         },
         _ => const <String>{},
       };
-      // Keep the previous history snapshot to detect new invoices on return.
+      // Keep the previous history snapshot to detect new invoices on return,
+      // except when explicitly resending email or updating an existing record.
+      final clearHistorial = _path(url).endsWith('/reenviar-correo');
       _cache.removeWhere(
-        (uri, _) => groups.contains(_group(uri)) && _group(uri) != 'historial',
+        (uri, _) =>
+            groups.contains(_group(uri)) &&
+            (clearHistorial || _group(uri) != 'historial'),
       );
       _pending.removeWhere((uri, _) => groups.contains(_group(uri)));
     }

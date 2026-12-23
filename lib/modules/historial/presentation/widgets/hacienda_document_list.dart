@@ -31,6 +31,7 @@ class HaciendaTable extends StatelessWidget {
   final Function(dynamic)? onConsultaPublica;
   final Function(dynamic)? onAbrirPortalHacienda;
   final Function(Map<String, dynamic>)? onRetransmitir;
+  final Function(Map<String, dynamic>)? onReenviarCorreo;
 
   const HaciendaTable({
     super.key,
@@ -47,6 +48,7 @@ class HaciendaTable extends StatelessWidget {
     this.onConsultaPublica,
     this.onAbrirPortalHacienda,
     this.onRetransmitir,
+    this.onReenviarCorreo,
   });
 
   bool get _isReturn => tableType == TableType.RET;
@@ -447,9 +449,22 @@ class HaciendaTable extends StatelessWidget {
       'ERROR_FIRMA',
       'PENDIENTE_FIRMA',
       'PENDIENTE_TRANSMISION',
-      'ESTADO_INCIERTO',
     }.contains(status);
     return [
+      if (const {
+            'APROBADO',
+            'ENVIANDO_REPRESENTACION_GRAFICA',
+            'ENVIADO_A_RECEPTOR',
+          }.contains(status) &&
+          onReenviarCorreo != null)
+        (
+          label: status == 'ENVIADO_A_RECEPTOR'
+              ? 'Reenviar correo al receptor'
+              : 'Enviar correo al receptor',
+          icon: Icons.mark_email_read_outlined,
+          color: colors.primary,
+          run: () => onReenviarCorreo!(Map<String, dynamic>.from(doc)),
+        ),
       if (retransmitible &&
           (tableType == TableType.CF || tableType == TableType.CCF) &&
           onRetransmitir != null)
@@ -518,17 +533,25 @@ class HaciendaTable extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     return switch (status) {
-      'APROBADO' || 'PROCESADO' || 'PROCESADA' || 'ENVIADO' =>
+      'ENVIADO_A_RECEPTOR' ||
+      'CORREO_ENVIADO' ||
+      'APROBADO' ||
+      'PROCESADO' ||
+      'PROCESADA' =>
         isDark ? const Color(0xFF6EE7B7) : const Color(0xFF10B981),
       'ANULADO' ||
       'ANULADA' ||
       'INVALIDADO' ||
       'RECHAZADO' ||
-      'RECHAZADO_MH' =>
+      'RECHAZADO_MH' ||
+      'ERROR_FIRMA' =>
         isDark ? const Color(0xFFFCA5A5) : const Color(0xFFEF4444),
-      'CONTINGENCIA' || 'AJUSTADO' =>
+      'AJUSTADO' ||
+      'PENDIENTE_FIRMA' ||
+      'PENDIENTE_TRANSMISION' ||
+      'ENVIANDO_REPRESENTACION_GRAFICA' =>
         isDark ? const Color(0xFFFCD34D) : const Color(0xFFF59E0B),
-      'RETORNADO' =>
+      'RETORNADO' || 'VALIDADO' || 'FIRMADO' || 'ENVIADO' =>
         isDark ? const Color(0xFF7DD3FC) : const Color(0xFF0EA5E9),
       _ => const Color(0xFF6B7280),
     };
@@ -628,23 +651,46 @@ class DteStatusBadge extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     final (String label, Color accent) = switch (status) {
+      'ENVIADO_A_RECEPTOR' || 'CORREO_ENVIADO' => (
+        'Enviado a receptor',
+        isDark ? const Color(0xFF6EE7B7) : const Color(0xFF16A34A),
+      ),
       'APROBADO' => (
         'Aprobado',
         isDark ? const Color(0xFF6EE7B7) : const Color(0xFF16A34A),
       ),
-      'PROCESADO' || 'PROCESADA' || 'ENVIADO' => (
+      'PROCESADO' || 'PROCESADA' => (
         'Procesado',
         isDark ? const Color(0xFF6EE7B7) : const Color(0xFF16A34A),
       ),
-      'ANULADO' || 'ANULADA' || 'INVALIDADO' => (
-        'Anulado',
-        const Color(0xFFDC2626),
+      'VALIDADO' => (
+        'Validado',
+        isDark ? const Color(0xFF7DD3FC) : const Color(0xFF0284C7),
       ),
-      'RECHAZADO' || 'RECHAZADO_MH' => ('Rechazado', const Color(0xFFDC2626)),
-      'CONTINGENCIA' => (
-        'Contingencia',
+      'FIRMADO' => (
+        'Firmado',
+        isDark ? const Color(0xFF7DD3FC) : const Color(0xFF0284C7),
+      ),
+      'ENVIADO' => (
+        'Transmitido a MH',
+        isDark ? const Color(0xFF7DD3FC) : const Color(0xFF0284C7),
+      ),
+      'ENVIANDO_REPRESENTACION_GRAFICA' => (
+        'Enviando representación gráfica',
         isDark ? const Color(0xFFFCD34D) : const Color(0xFFD97706),
       ),
+      'PENDIENTE_FIRMA' => (
+        'Pendiente de firma',
+        isDark ? const Color(0xFFFCD34D) : const Color(0xFFD97706),
+      ),
+      'PENDIENTE_TRANSMISION' => (
+        'Pendiente transmisión',
+        isDark ? const Color(0xFFFCD34D) : const Color(0xFFD97706),
+      ),
+      'INVALIDADO' => ('Invalidado', const Color(0xFFDC2626)),
+      'ANULADO' || 'ANULADA' => ('Anulado', const Color(0xFFDC2626)),
+      'ERROR_FIRMA' => ('Error de firma', const Color(0xFFDC2626)),
+      'RECHAZADO' || 'RECHAZADO_MH' => ('Rechazado', const Color(0xFFDC2626)),
       'AJUSTADO' => (
         'Ajustado',
         isDark ? const Color(0xFFFCD34D) : const Color(0xFFD97706),
@@ -654,7 +700,7 @@ class DteStatusBadge extends StatelessWidget {
         isDark ? const Color(0xFF7DD3FC) : const Color(0xFF0284C7),
       ),
       'PENDIENTE' => ('Pendiente', const Color(0xFF6B7280)),
-      _ => (status, const Color(0xFF6B7280)),
+      _ => (status.replaceAll('_', ' '), const Color(0xFF6B7280)),
     };
 
     return Tooltip(

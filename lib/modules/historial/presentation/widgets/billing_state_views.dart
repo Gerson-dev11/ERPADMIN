@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:frenzos/core/widgets/app_buttons.dart';
+import 'package:frenzos/core/widgets/app_skeleton.dart';
 
 /// Empty state placeholder for billing history lists.
 class BillingEmptyState extends StatelessWidget {
@@ -145,50 +146,15 @@ class DailyBookLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return Semantics(
       label: 'Cargando historial',
-      child: ListView.separated(
-        physics: const NeverScrollableScrollPhysics(),
+      child: StaggeredSkeletonList(
         itemCount: 6,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, index) => Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: colors.outlineVariant.withValues(alpha: 0.7),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                    widthFactor: index.isEven ? 0.50 : 0.64,
-                    child: Container(
-                      height: 14,
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        spacing: 10,
+        itemBuilder: (context, index) => SkeletonInvoiceCard(
+          index: index,
+          wrapShimmer: false,
+          animate: false,
         ),
       ),
     );

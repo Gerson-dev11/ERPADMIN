@@ -12,6 +12,7 @@ import 'package:frenzos/core/theme/SandriTheme.dart';
 import 'package:frenzos/core/theme/WorkDialog.dart';
 import 'package:frenzos/core/theme/WorkSurface.dart';
 import 'package:frenzos/core/utils/CustomToast.dart';
+import 'package:frenzos/core/widgets/app_skeleton.dart';
 import 'package:frenzos/core/widgets/app_status_badge.dart';
 import 'package:frenzos/core/widgets/sandri_segmented_control.dart';
 import 'package:frenzos/modules/auth/AuthController.dart';
@@ -450,8 +451,172 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                         builder: (context, constraints) {
                           if (snapshot.connectionState !=
                               ConnectionState.done) {
-                            return const Center(
-                              child: CircularProgressIndicator(),
+                            final compact =
+                                constraints.maxWidth < SandriLayout.table;
+                            return StaggeredSkeletonList(
+                              itemCount: 6,
+                              spacing: 0,
+                              separator: Divider(
+                                height: 1,
+                                color: colors.outlineVariant
+                                    .withValues(alpha: 0.45),
+                              ),
+                              header: compact
+                                  ? null
+                                  : Container(
+                                      color: colors.surfaceContainerLow,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 18,
+                                        vertical: 11,
+                                      ),
+                                      child: const Row(
+                                        children: [
+                                          Expanded(
+                                            flex: 4,
+                                            child: Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: SkeletonBone(
+                                                width: 64,
+                                                height: 10,
+                                                borderRadius: 4,
+                                              ),
+                                            ),
+                                          ),
+                                          Expanded(
+                                            flex: 2,
+                                            child: Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: SkeletonBone(
+                                                width: 84,
+                                                height: 10,
+                                                borderRadius: 4,
+                                              ),
+                                            ),
+                                          ),
+                                          Expanded(
+                                            flex: 2,
+                                            child: Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: SkeletonBone(
+                                                width: 56,
+                                                height: 10,
+                                                borderRadius: 4,
+                                              ),
+                                            ),
+                                          ),
+                                          SizedBox(
+                                            width: 184,
+                                            child: Align(
+                                              alignment: Alignment.centerRight,
+                                              child: SkeletonBone(
+                                                width: 110,
+                                                height: 10,
+                                                borderRadius: 4,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                              itemBuilder: (_, index) => Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 13,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 4,
+                                      child: Row(
+                                        children: [
+                                          const SkeletonBone(
+                                            width: 34,
+                                            height: 34,
+                                            borderRadius: 17,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                SkeletonBone(
+                                                  width: index.isEven
+                                                      ? 150
+                                                      : 125,
+                                                  height: 13,
+                                                  borderRadius: 4,
+                                                ),
+                                                const SizedBox(height: 5),
+                                                const SkeletonBone(
+                                                  width: 96,
+                                                  height: 10,
+                                                  borderRadius: 4,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (!compact) ...[
+                                      const Expanded(
+                                        flex: 2,
+                                        child: Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: SkeletonBone(
+                                            width: 82,
+                                            height: 22,
+                                            borderRadius: 999,
+                                          ),
+                                        ),
+                                      ),
+                                      const Expanded(
+                                        flex: 2,
+                                        child: Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: SkeletonBone(
+                                            width: 66,
+                                            height: 22,
+                                            borderRadius: 999,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(
+                                        width: 184,
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.end,
+                                          children: [
+                                            SkeletonBone(
+                                              width: 68,
+                                              height: 26,
+                                              borderRadius: 8,
+                                            ),
+                                            SizedBox(width: 6),
+                                            SkeletonBone(
+                                              width: 28,
+                                              height: 28,
+                                              borderRadius: 8,
+                                            ),
+                                            SizedBox(width: 6),
+                                            SkeletonBone(
+                                              width: 28,
+                                              height: 28,
+                                              borderRadius: 8,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ] else
+                                      const SkeletonBone(
+                                        width: 74,
+                                        height: 24,
+                                        borderRadius: 999,
+                                      ),
+                                  ],
+                                ),
+                              ),
                             );
                           }
                           if (snapshot.hasError) {
@@ -2084,7 +2249,90 @@ class _AdminStatsPageState extends State<AdminStatsPage> {
                 );
               }
               if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
+                return SkeletonShimmer(
+                  child: ListView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [
+                      const Row(
+                        children: [
+                          Expanded(
+                            child: SkeletonCardShell(
+                              index: 0,
+                              wrapShimmer: false,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SkeletonBone(width: 110, height: 12),
+                                  SizedBox(height: 10),
+                                  SkeletonBone(width: 140, height: 24),
+                                ],
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: SkeletonCardShell(
+                              index: 1,
+                              wrapShimmer: false,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SkeletonBone(width: 110, height: 12),
+                                  SizedBox(height: 10),
+                                  SkeletonBone(width: 96, height: 24),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      SkeletonCardShell(
+                        index: 2,
+                        wrapShimmer: false,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                SkeletonBone(width: 180, height: 15),
+                                SkeletonBone(
+                                  width: 84,
+                                  height: 22,
+                                  borderRadius: 999,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 18),
+                            SizedBox(
+                              height: 170,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  for (var i = 0; i < 4; i++) ...[
+                                    if (i > 0) const SizedBox(width: 24),
+                                    Expanded(
+                                      child: FractionallySizedBox(
+                                        heightFactor:
+                                            const [0.85, 0.62, 0.34, 0.24][i],
+                                        alignment: Alignment.bottomCenter,
+                                        child: const SkeletonBone(
+                                          height: double.infinity,
+                                          borderRadius: 8,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
               }
 
               final rawByType = <String, ({int count, double amount})>{};

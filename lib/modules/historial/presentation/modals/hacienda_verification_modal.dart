@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frenzos/core/theme/WorkDialog.dart';
+import 'package:frenzos/core/widgets/app_skeleton.dart';
 import 'package:frenzos/modules/historial/presentation/modals/document_detail_modal.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -72,25 +73,42 @@ class HaciendaVerificationDialog extends StatelessWidget {
                           ),
                         ],
                       )
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 28,
-                            height: 28,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: colors.primary,
+                    : SkeletonShimmer(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SkeletonStaggerItem(
+                              index: 0,
+                              child: const Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  SkeletonBone(width: 140, height: 14),
+                                  SkeletonBone(
+                                    width: 92,
+                                    height: 22,
+                                    borderRadius: 999,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            'Consultando registro en Hacienda...',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
+                            const SizedBox(height: 14),
+                            SkeletonStaggerItem(
+                              index: 1,
+                              child: const SkeletonBone(height: 13),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 8),
+                            SkeletonStaggerItem(
+                              index: 2,
+                              child: const SkeletonBone(width: 240, height: 13),
+                            ),
+                            const SizedBox(height: 8),
+                            SkeletonStaggerItem(
+                              index: 3,
+                              child: const SkeletonBone(width: 190, height: 13),
+                            ),
+                          ],
+                        ),
                       ),
               ),
             ),

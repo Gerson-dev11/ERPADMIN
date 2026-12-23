@@ -207,72 +207,73 @@ class _DashBoardMainState extends State<DashBoardMain> {
                     clipBehavior: Clip.antiAlias,
                     child: Column(
                       children: [
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            wide ? 32 : 16,
-                            wide ? 22 : 16,
-                            wide ? 32 : 16,
-                            12,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _selected == _Section.dashboard
-                                          ? 'Hola, ${user.name.split(' ').first}'
-                                          : _selected.title,
-                                      style: themeData.textTheme.headlineSmall
-                                          ?.copyWith(
+                        if (!user.isMegaAdmin)
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              wide ? 32 : 16,
+                              wide ? 22 : 16,
+                              wide ? 32 : 16,
+                              12,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _selected == _Section.dashboard
+                                            ? 'Hola, ${user.name.split(' ').first}'
+                                            : _selected.title,
+                                        style: themeData.textTheme.headlineSmall
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.6,
+                                          color: palette.textPrimary,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        _selected.subtitle,
+                                        style: themeData.textTheme.bodySmall
+                                            ?.copyWith(
+                                          color: palette.textSecondary,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (wide)
+                                  CircleAvatar(
+                                    radius: 17,
+                                    backgroundColor:
+                                        palette.activeTabStart.withValues(
+                                      alpha: 0.14,
+                                    ),
+                                    child: Text(
+                                      user.name.isNotEmpty
+                                          ? user.name[0].toUpperCase()
+                                          : 'U',
+                                      style: TextStyle(
+                                        color: palette.activeTabStart,
                                         fontWeight: FontWeight.w800,
-                                        letterSpacing: -0.6,
-                                        color: palette.textPrimary,
+                                        fontSize: 13,
                                       ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      _selected.subtitle,
-                                      style: themeData.textTheme.bodySmall
-                                          ?.copyWith(
-                                        color: palette.textSecondary,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (wide)
-                                CircleAvatar(
-                                  radius: 17,
-                                  backgroundColor:
-                                      palette.activeTabStart.withValues(
-                                    alpha: 0.14,
-                                  ),
-                                  child: Text(
-                                    user.name.isNotEmpty
-                                        ? user.name[0].toUpperCase()
-                                        : 'U',
-                                    style: TextStyle(
-                                      color: palette.activeTabStart,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 13,
                                     ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
                         Expanded(
                           child: Padding(
                             padding: EdgeInsets.fromLTRB(
                               wide ? 28 : 12,
-                              4,
+                              user.isMegaAdmin ? (wide ? 22 : 14) : 4,
                               wide ? 28 : 12,
                               wide ? 20 : 12,
                             ),
@@ -946,6 +947,7 @@ class _ExpandableUserCardState extends State<_ExpandableUserCard> {
           _pressed = false;
         }),
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTapDown: (_) => setState(() => _pressed = true),
           onTapUp: (_) {
             setState(() {
@@ -958,8 +960,15 @@ class _ExpandableUserCardState extends State<_ExpandableUserCard> {
             scale: _pressed ? 0.98 : 1.0,
             duration: const Duration(milliseconds: 120),
             curve: Curves.easeOutCubic,
-            child: Padding(
+            child: Container(
               padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: palette.sidebarCardBg.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.10),
+                ),
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1094,10 +1103,10 @@ class _ExpandableUserCardState extends State<_ExpandableUserCard> {
                 ],
               ),
             ),
+            ),
           ),
         ),
-      ),
-    );
+      );
   }
 }
 
