@@ -3700,6 +3700,22 @@ class _AparienciaPdfTabState extends State<_AparienciaPdfTab> {
                 'La invalidación siempre se representa en rojo (#D32F2F).',
                 style: TextStyle(fontSize: 11, color: Color(0xFFD32F2F)),
               ),
+            )
+          else if (_tipoDte == '18')
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'El evento de retorno siempre se representa en rojo (#D32F2F).',
+                style: TextStyle(fontSize: 11, color: Color(0xFFD32F2F)),
+              ),
+            )
+          else if (_tipoDte == '05')
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'La nota de crédito siempre se representa en ámbar de devolución (#B45309).',
+                style: TextStyle(fontSize: 11, color: Color(0xFFB45309)),
+              ),
             ),
           const SizedBox(height: 12),
           DropdownButtonFormField<int?>(
@@ -4272,15 +4288,18 @@ class _DtePdfV2Sheet extends StatelessWidget {
         : <String, dynamic>{};
     final dir = cfg['direccion'] is Map ? cfg['direccion'] as Map : {};
     final logoBytes = decodeEmpresaLogo(logoData);
-    final primario = tipoDte == '100'
-        ? const Color(0xFFD32F2F)
-        : _parseHexColor(primarioHex, const Color(0xFF1E3A8A));
-    final secundario = tipoDte == '100'
-        ? const Color(0xFFD32F2F)
-        : _parseHexColor(secundarioHex, const Color(0xFF0F172A));
-    final acento = tipoDte == '100'
-        ? const Color(0xFFD32F2F)
-        : _parseHexColor(acentoHex, const Color(0xFF2563EB));
+    final Color? fixedColor = switch (tipoDte) {
+      '100' => const Color(0xFFD32F2F),
+      '18' => const Color(0xFFD32F2F),
+      '05' => const Color(0xFFB45309),
+      _ => null,
+    };
+    final primario =
+        fixedColor ?? _parseHexColor(primarioHex, const Color(0xFF1E3A8A));
+    final secundario =
+        fixedColor ?? _parseHexColor(secundarioHex, const Color(0xFF0F172A));
+    final acento =
+        fixedColor ?? _parseHexColor(acentoHex, const Color(0xFF2563EB));
 
     final plantilla = plantillas.cast<Map<String, dynamic>?>().firstWhere(
       (p) => int.tryParse((p?['id'] ?? '').toString()) == plantillaId,
@@ -4309,31 +4328,81 @@ class _DtePdfV2Sheet extends StatelessWidget {
     final qrUrl =
         'https://admin.factura.gob.sv/consultaPublica?ambiente=$ambiente&codGen=$codGen&fechaEmi=$hoy';
 
-    final BoxDecoration sheetDecor = switch (codigoPlantilla) {
-      'moderna' => BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border(top: BorderSide(color: primario, width: 8)),
-      ),
-      'ejecutiva' => BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: secundario, width: 2),
-      ),
-      'compacta' => BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFF94A3B8), width: 1.5),
-      ),
-      'editorial' => BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border(left: BorderSide(color: primario, width: 10)),
-      ),
-      _ => BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border(top: BorderSide(color: secundario, width: 4)),
-      ),
-    };
-
     final double pad = codigoPlantilla == 'compacta' ? 14 : 20;
     final headerBg = codigoPlantilla == 'ejecutiva' ? secundario : primario;
+
+    Widget brandHeader(String titulo) => Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (logoBytes != null) ...[
+          Image.memory(
+            logoBytes,
+            width: 136,
+            height: 68,
+            fit: BoxFit.contain,
+          ),
+          const SizedBox(width: 16),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                nombre.toUpperCase(),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: secundario,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 14,
+                  height: 1.15,
+                ),
+              ),
+              if (razonSocial.trim().isNotEmpty &&
+                  razonSocial.trim().toUpperCase() !=
+                      nombre.trim().toUpperCase()) ...[
+                const SizedBox(height: 2),
+                Text(
+                  razonSocial,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF475569),
+                    fontSize: 9.2,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              titulo,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                color: primario,
+                fontWeight: FontWeight.w900,
+                fontSize: 14.5,
+                height: 1.1,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              _versionBadge,
+              style: const TextStyle(
+                color: Color(0xFF475569),
+                fontWeight: FontWeight.w700,
+                fontSize: 9.5,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
 
     // =========================================================================
     // 100 · EVENTO DE INVALIDACIÓN V3 (PDF página 71 / impresa 68)
@@ -4341,11 +4410,11 @@ class _DtePdfV2Sheet extends StatelessWidget {
     if (tipoDte == '100') {
       return Material(
         elevation: 3,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
+        clipBehavior: Clip.antiAlias,
         color: const Color(0xFFFFFFFF),
         child: Container(
           constraints: const BoxConstraints(minHeight: 1056),
-          decoration: sheetDecor,
           padding: EdgeInsets.all(pad),
           child: DefaultTextStyle(
             style: TextStyle(
@@ -4357,27 +4426,7 @@ class _DtePdfV2Sheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (!esProd) _testBanner(),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    _versionBadge,
-                    style: TextStyle(
-                      color: primario,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 10,
-                    ),
-                  ),
-                ),
-                Center(
-                  child: Text(
-                    'EVENTO DE INVALIDACIÓN',
-                    style: TextStyle(
-                      color: primario,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
+                brandHeader('EVENTO DE INVALIDACIÓN'),
                 const SizedBox(height: 12),
                 _kv('Código de Generación:', codGen),
                 _kv('Fecha y Hora del evento:', '$hoy $hora'),
@@ -4529,11 +4578,11 @@ class _DtePdfV2Sheet extends StatelessWidget {
     if (tipoDte == '18') {
       return Material(
         elevation: 3,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
+        clipBehavior: Clip.antiAlias,
         color: const Color(0xFFFFFFFF),
         child: Container(
           constraints: const BoxConstraints(minHeight: 1056),
-          decoration: sheetDecor,
           padding: EdgeInsets.all(pad),
           child: DefaultTextStyle(
             style: TextStyle(
@@ -4545,71 +4594,106 @@ class _DtePdfV2Sheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (!esProd) _testBanner(),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    _versionBadge,
-                    style: TextStyle(
-                      color: primario,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 10,
-                    ),
-                  ),
-                ),
-                Center(
-                  child: Column(
-                    children: [
-                      Text(
-                        'EVENTO DE RETORNO',
-                        style: TextStyle(
-                          color: primario,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      QrImageView(
-                        data: qrUrl,
-                        version: QrVersions.auto,
-                        size: 62,
-                        padding: EdgeInsets.zero,
-                        backgroundColor: const Color(0xFFFFFFFF),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
+                brandHeader('EVENTO DE RETORNO'),
+                const SizedBox(height: 12),
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _kv('Código de Generación:', codGen),
-                          _kv(
-                            'Sello de Recepción:',
-                            selloMh,
-                            bold: true,
-                            color: acento,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: const Color(0xFF64748B),
+                            width: 0.9,
                           ),
-                        ],
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              color: primario.withValues(alpha: 0.14),
+                              child: Text(
+                                'EVENTO DE RETORNO ($_versionBadge)',
+                                style: TextStyle(
+                                  color: secundario,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 8.6,
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                              child: IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      flex: 6,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          _kv(
+                                            'CÓDIGO DE GENERACIÓN:',
+                                            codGen,
+                                            bold: true,
+                                          ),
+                                          _kv(
+                                            'SELLO DE RECEPCIÓN:',
+                                            selloMh,
+                                            bold: true,
+                                            color: acento,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Container(
+                                      width: 1,
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                      ),
+                                      color: const Color(0xFFCBD5E1),
+                                    ),
+                                    Expanded(
+                                      flex: 4,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          _kv(
+                                            'MODELO DE FACTURACIÓN:',
+                                            'Previo',
+                                          ),
+                                          _kv('TIPO DE TRANSMISIÓN:', 'Normal'),
+                                          _kv('FECHA Y HORA:', '$hoy $hora'),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          _kv('Modelo de Facturación:', 'Previo'),
-                          _kv('Tipo de Transmisión:', 'Normal'),
-                          _kv('Fecha y Hora del evento:', '$hoy $hora'),
-                        ],
-                      ),
+                    const SizedBox(width: 14),
+                    QrImageView(
+                      data: qrUrl,
+                      version: QrVersions.auto,
+                      size: 86,
+                      padding: EdgeInsets.zero,
+                      backgroundColor: const Color(0xFFFFFFFF),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -4791,12 +4875,12 @@ class _DtePdfV2Sheet extends StatelessWidget {
 
     return Material(
       elevation: 3,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(6),
+      clipBehavior: Clip.antiAlias,
       color: const Color(0xFFFFFFFF),
       child: Container(
         constraints: const BoxConstraints(minHeight: 1056),
-        decoration: sheetDecor,
-        padding: EdgeInsets.all(pad),
+        padding: EdgeInsets.fromLTRB(pad, pad, pad, pad - 6),
         child: DefaultTextStyle(
           style: TextStyle(
             color: const Color(0xFF111827),
@@ -4807,97 +4891,113 @@ class _DtePdfV2Sheet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (!esProd) _testBanner(),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  _versionBadge,
-                  style: TextStyle(
-                    color: primario,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 10,
-                  ),
-                ),
-              ),
-              Center(
-                child: Column(
-                  children: [
-                    Text(
-                      'DOCUMENTO TRIBUTARIO ELECTRÓNICO',
-                      style: TextStyle(
-                        color: secundario,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                    Text(
-                      _tipoTitulo,
-                      style: TextStyle(
-                        color: primario,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              // Bloque superior: Izquierda (Sello) | Centro (QR + Logo) | Derecha (Identificación)
+              brandHeader(_tipoTitulo),
+              const SizedBox(height: 12),
+              // Bloque DTE estilo referencia: Caja con barra superior + todos los IDs MH | QR grande a la derecha
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (logoBytes != null) ...[
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: Image.memory(
-                              logoBytes,
-                              width: 42,
-                              height: 42,
-                              fit: BoxFit.contain,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: const Color(0xFF64748B),
+                          width: 0.9,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            color: primario.withValues(alpha: 0.14),
+                            child: Text(
+                              'DOCUMENTO TRIBUTARIO ELECTRÓNICO · $_tipoTitulo ($_versionBadge)',
+                              style: TextStyle(
+                                color: secundario,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 8.6,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                            child: IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 6,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        _kv(
+                                          'NÚMERO DE CONTROL:',
+                                          numControl,
+                                          bold: true,
+                                        ),
+                                        _kv('CÓDIGO DE GENERACIÓN:', codGen),
+                                        _kv(
+                                          'SELLO DE RECEPCIÓN:',
+                                          selloMh,
+                                          bold: true,
+                                          color: acento,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 1,
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                    color: const Color(0xFFCBD5E1),
+                                  ),
+                                  Expanded(
+                                    flex: 4,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        _kv('MODELO DE FACTURACIÓN:', 'Previo'),
+                                        _kv('TIPO DE TRANSMISIÓN:', 'Normal'),
+                                        _kv(
+                                          'FECHA Y HORA:',
+                                          '$hoy $hora',
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ],
-                        _kv('Código de Generación:', codGen),
-                        _kv('Número de Control:', numControl, bold: true),
-                        _kv(
-                          'Sello de Recepción:',
-                          selloMh,
-                          bold: true,
-                          color: acento,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 14),
                   QrImageView(
                     data: qrUrl,
                     version: QrVersions.auto,
-                    size: 66,
+                    size: 92,
                     padding: EdgeInsets.zero,
                     backgroundColor: const Color(0xFFFFFFFF),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        _kv('Modelo de Facturación:', 'Previo'),
-                        _kv('Tipo de Transmisión:', 'Normal'),
-                        _kv('Fecha y Hora de Generación:', '$hoy $hora'),
-                      ],
-                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
-              // Dos bloques en paralelo: EMISOR | RECEPTOR
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+              // Dos bloques en paralelo con la MISMA altura: EMISOR | RECEPTOR
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                   Expanded(
                     child: _sectionBox(
                       'EMISOR',
@@ -4968,6 +5068,7 @@ class _DtePdfV2Sheet extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
               ),
               const SizedBox(height: 8),
               // Bloques estructurales del manual (p.58, p.59, p.61)
