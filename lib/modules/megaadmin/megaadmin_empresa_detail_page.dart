@@ -266,109 +266,134 @@ class _MegaadminEmpresaDetailPageState
               onPressed: () => Navigator.of(context).pop(_dirty),
             ),
             titleSpacing: 4,
-            title: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _nombreComercial.isEmpty
-                            ? _razonSocial
-                            : _nombreComercial,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        '${_razonSocial.isNotEmpty ? '$_razonSocial · ' : ''}ID $id · ${_empresa['esquema']} · NIT ${cfg['nit'] ?? '—'} · NRC ${cfg['nrc'] ?? '—'} · Tel ${cfg['telefono'] ?? '—'}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Container(
-                  padding: const EdgeInsets.only(left: 10, right: 4),
-                  decoration: BoxDecoration(
-                    color: _activa
-                        ? const Color(0xFF16A34A).withValues(alpha: 0.14)
-                        : colors.errorContainer.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: _activa
-                          ? const Color(0xFF16A34A).withValues(alpha: 0.45)
-                          : colors.error.withValues(alpha: 0.45),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.circle,
-                        size: 8,
-                        color: _activa ? const Color(0xFF22C55E) : colors.error,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        _activa ? 'Empresa activa' : 'Inactiva',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+            title: LayoutBuilder(
+              builder: (context, constraints) {
+                final compactHeader = constraints.maxWidth < 860;
+                final controls = Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.only(left: 10, right: 4),
+                      decoration: BoxDecoration(
+                        color: _activa
+                            ? const Color(0xFF16A34A).withValues(alpha: 0.14)
+                            : colors.errorContainer.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
                           color: _activa
-                              ? const Color(0xFF22C55E)
-                              : colors.error,
+                              ? const Color(0xFF16A34A).withValues(alpha: 0.45)
+                              : colors.error.withValues(alpha: 0.45),
                         ),
                       ),
-                      Transform.scale(
-                        scale: 0.8,
-                        child: Switch.adaptive(
-                          value: _activa,
-                          onChanged: _cambiandoActiva
-                              ? null
-                              : _toggleEmpresaActivaGlobal,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.circle,
+                            size: 8,
+                            color: _activa ? const Color(0xFF22C55E) : colors.error,
+                          ),
+                          const SizedBox(width: 6),
+                          if (!compactHeader) ...[
+                            Text(
+                              _activa ? 'Empresa activa' : 'Inactiva',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: _activa
+                                    ? const Color(0xFF22C55E)
+                                    : colors.error,
+                              ),
+                            ),
+                          ],
+                          Transform.scale(
+                            scale: 0.8,
+                            child: Switch.adaptive(
+                              value: _activa,
+                              onChanged: _cambiandoActiva
+                                  ? null
+                                  : _toggleEmpresaActivaGlobal,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                SegmentedButton<String>(
-                  style: ButtonStyle(
-                    visualDensity: VisualDensity.compact,
-                    backgroundColor: WidgetStateProperty.resolveWith((states) {
-                      if (states.contains(WidgetState.selected)) {
-                        return esProd
-                            ? const Color(0xFF087A55).withValues(alpha: 0.22)
-                            : colors.primaryContainer;
-                      }
-                      return null;
-                    }),
-                    foregroundColor: WidgetStateProperty.resolveWith((states) {
-                      if (states.contains(WidgetState.selected)) {
-                        return esProd
-                            ? const Color(0xFF34D399)
-                            : colors.onPrimaryContainer;
-                      }
-                      return colors.onSurfaceVariant;
-                    }),
-                  ),
-                  segments: const [
-                    ButtonSegment(value: '00', label: Text('Pruebas (00)')),
-                    ButtonSegment(value: '01', label: Text('Producción (01)')),
+                    ),
+                    const SizedBox(width: 8),
+                    SegmentedButton<String>(
+                      style: ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                        backgroundColor: WidgetStateProperty.resolveWith((states) {
+                          if (states.contains(WidgetState.selected)) {
+                            return esProd
+                                ? const Color(0xFF087A55).withValues(alpha: 0.22)
+                                : colors.primaryContainer;
+                          }
+                          return null;
+                        }),
+                        foregroundColor: WidgetStateProperty.resolveWith((states) {
+                          if (states.contains(WidgetState.selected)) {
+                            return esProd
+                                ? const Color(0xFF34D399)
+                                : colors.onPrimaryContainer;
+                          }
+                          return colors.onSurfaceVariant;
+                        }),
+                      ),
+                      segments: [
+                        ButtonSegment(
+                          value: '00',
+                          label: Text(compactHeader ? '00' : 'Pruebas (00)'),
+                        ),
+                        ButtonSegment(
+                          value: '01',
+                          label: Text(compactHeader ? '01' : 'Producción (01)'),
+                        ),
+                      ],
+                      selected: {esProd ? '01' : '00'},
+                      onSelectionChanged: _cambiandoAmbiente
+                          ? null
+                          : (sel) => _cambiarAmbienteGlobal(sel.first),
+                    ),
                   ],
-                  selected: {esProd ? '01' : '00'},
-                  onSelectionChanged: _cambiandoAmbiente
-                      ? null
-                      : (sel) => _cambiarAmbienteGlobal(sel.first),
-                ),
-              ],
+                );
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _nombreComercial.isEmpty
+                                ? _razonSocial
+                                : _nombreComercial,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            '${_razonSocial.isNotEmpty ? '$_razonSocial · ' : ''}ID $id · ${_empresa['esquema']} · NIT ${cfg['nit'] ?? '—'} · NRC ${cfg['nrc'] ?? '—'} · Tel ${cfg['telefono'] ?? '—'}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      flex: 0,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: controls,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
             bottom: const TabBar(
               isScrollable: true,
@@ -3846,7 +3871,10 @@ class _AparienciaPdfTabState extends State<_AparienciaPdfTab> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(width: 320, child: controls),
+                SizedBox(
+                  width: 320,
+                  child: SingleChildScrollView(child: controls),
+                ),
                 const SizedBox(width: 16),
                 Expanded(child: SingleChildScrollView(child: previewPane)),
               ],

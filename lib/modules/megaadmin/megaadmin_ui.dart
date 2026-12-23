@@ -159,13 +159,17 @@ class MegaadminPageHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                    color: p.textPrimary,
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                      color: p.textPrimary,
+                    ),
                   ),
                 ),
                 if (count != null) ...[
@@ -246,12 +250,16 @@ class MegaadminOutlinedButton extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
               ],
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: compact ? 11.5 : 12.5,
-                  fontWeight: FontWeight.w500,
-                  color: enabled ? p.textPrimary : p.textMuted,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: compact ? 11.5 : 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: enabled ? p.textPrimary : p.textMuted,
+                  ),
                 ),
               ),
               if (trailingIcon != null) ...[
@@ -301,12 +309,16 @@ class MegaadminPrimaryButton extends StatelessWidget {
                 Icon(icon, size: 15, color: p.onPrimary),
                 const SizedBox(width: 6),
               ],
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: p.onPrimary,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: p.onPrimary,
+                  ),
                 ),
               ),
             ],
@@ -374,13 +386,17 @@ class MegaadminDotBadge extends StatelessWidget {
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: color,
-              height: 1.1,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: color,
+                height: 1.1,
+              ),
             ),
           ),
         ],
@@ -412,6 +428,8 @@ class MegaadminPillBadge extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.w600,
@@ -565,12 +583,16 @@ class MegaadminFilterDropdown<T> extends StatelessWidget {
               '$prefix: ',
               style: TextStyle(fontSize: 12, color: p.textMuted),
             ),
-            Text(
-              currentLabel,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: p.textPrimary,
+            Flexible(
+              child: Text(
+                currentLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: p.textPrimary,
+                ),
               ),
             ),
             const SizedBox(width: 4),
@@ -657,12 +679,16 @@ class MegaadminDateRangeButton extends StatelessWidget {
               color: hasValue ? p.primary : p.textMuted,
             ),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: p.tabularStyle(
-                fontSize: 12,
-                fontWeight: hasValue ? FontWeight.w600 : FontWeight.w500,
-                color: hasValue ? p.primary : p.textPrimary,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: p.tabularStyle(
+                  fontSize: 12,
+                  fontWeight: hasValue ? FontWeight.w600 : FontWeight.w500,
+                  color: hasValue ? p.primary : p.textPrimary,
+                ),
               ),
             ),
           ],
@@ -725,9 +751,13 @@ class MegaadminPaginationBar extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          summary,
-          style: p.tabularStyle(fontSize: 12, color: p.textMuted),
+        Flexible(
+          child: Text(
+            summary,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: p.tabularStyle(fontSize: 12, color: p.textMuted),
+          ),
         ),
         const SizedBox(width: 8),
         navBtn(Icons.chevron_left_rounded, 'Página anterior', canPrev ? onPrev : null),
@@ -1105,12 +1135,16 @@ class MegaadminModalButton extends StatelessWidget {
                 Icon(icon, size: 15, color: fg),
                 const SizedBox(width: 6),
               ],
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: fg,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
+                  ),
                 ),
               ),
               if (trailingIcon != null) ...[

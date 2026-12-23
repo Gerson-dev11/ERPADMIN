@@ -753,25 +753,32 @@ class _AppVersionBadgeState extends State<_AppVersionBadge> {
                         : MainAxisAlignment.center,
                     children: [
                       if (widget.extended) ...[
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.info_outline_rounded,
-                              size: 14,
-                              color: palette.accentHighlight,
-                            ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'Versión actual',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w500,
+                        Expanded(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.info_outline_rounded,
+                                size: 14,
+                                color: palette.accentHighlight,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 8),
+                              const Flexible(
+                                child: Text(
+                                  'Versión actual',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           'v$version',
                           style: TextStyle(
@@ -782,12 +789,16 @@ class _AppVersionBadgeState extends State<_AppVersionBadge> {
                           ),
                         ),
                       ] else
-                        Text(
-                          'v$version',
-                          style: TextStyle(
-                            color: palette.accentHighlight,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
+                        Flexible(
+                          child: Text(
+                            'v$version',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: palette.accentHighlight,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                     ],

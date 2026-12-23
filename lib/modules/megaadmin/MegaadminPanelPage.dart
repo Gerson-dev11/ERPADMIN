@@ -546,49 +546,52 @@ class _AmbienteSegmentBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: p.border),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final item in items) ...[
-            Builder(
-              builder: (_) {
-                final selected = value == item.value;
-                return InkWell(
-                  onTap: () => onChanged(item.value),
-                  borderRadius: BorderRadius.circular(4),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: selected ? p.primary.withValues(alpha: 0.16) : Colors.transparent,
-                      borderRadius: BorderRadius.circular(4),
-                      border: selected
-                          ? Border.all(color: p.primary.withValues(alpha: 0.45))
-                          : null,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (selected && item.value.isNotEmpty) ...[
-                          Icon(Icons.check_rounded, size: 13, color: p.sky),
-                          const SizedBox(width: 4),
-                        ],
-                        Text(
-                          item.label,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                            color: selected ? p.sky : p.textMuted,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final item in items) ...[
+              Builder(
+                builder: (_) {
+                  final selected = value == item.value;
+                  return InkWell(
+                    onTap: () => onChanged(item.value),
+                    borderRadius: BorderRadius.circular(4),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: selected ? p.primary.withValues(alpha: 0.16) : Colors.transparent,
+                        borderRadius: BorderRadius.circular(4),
+                        border: selected
+                            ? Border.all(color: p.primary.withValues(alpha: 0.45))
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (selected && item.value.isNotEmpty) ...[
+                            Icon(Icons.check_rounded, size: 13, color: p.sky),
+                            const SizedBox(width: 4),
+                          ],
+                          Text(
+                            item.label,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                              color: selected ? p.sky : p.textMuted,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
+                  );
+                },
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -926,12 +929,16 @@ class _PorTipoCard extends StatelessWidget {
             children: [
               Icon(Icons.description_outlined, size: 15, color: p.textMuted),
               const SizedBox(width: 6),
-              Text(
-                'Por tipo de documento',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: p.textPrimary,
+              Expanded(
+                child: Text(
+                  'Por tipo de documento',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: p.textPrimary,
+                  ),
                 ),
               ),
             ],
@@ -1046,24 +1053,40 @@ class _EstadoTransmisionCard extends StatelessWidget {
             children: [
               Icon(Icons.verified_outlined, size: 15, color: p.textMuted),
               const SizedBox(width: 6),
-              Text(
-                'Estado de transmisión',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: p.textPrimary,
+              Expanded(
+                child: Text(
+                  'Estado de transmisión',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: p.textPrimary,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Aprobado MH', style: TextStyle(fontSize: 12, color: p.textPrimary)),
-              Text(
-                '${number.format(aprobados)} documentos (${okPct.toStringAsFixed(0)}%)',
-                style: p.tabularStyle(fontSize: 11.5, color: p.textMuted),
+              Expanded(
+                child: Text(
+                  'Aprobado MH',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: p.textPrimary),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '${number.format(aprobados)} docs (${okPct.toStringAsFixed(0)}%)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: p.tabularStyle(fontSize: 11.5, color: p.textMuted),
+                ),
               ),
             ],
           ),
@@ -1079,12 +1102,24 @@ class _EstadoTransmisionCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('No aprobados / Errores', style: TextStyle(fontSize: 12, color: p.textPrimary)),
-              Text(
-                '${number.format(noAprobados)} documentos (${errPct.toStringAsFixed(0)}%)',
-                style: p.tabularStyle(fontSize: 11.5, color: p.textMuted),
+              Expanded(
+                child: Text(
+                  'No aprobados / Errores',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: p.textPrimary),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '${number.format(noAprobados)} docs (${errPct.toStringAsFixed(0)}%)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: p.tabularStyle(fontSize: 11.5, color: p.textMuted),
+                ),
               ),
             ],
           ),
@@ -1106,9 +1141,13 @@ class _EstadoTransmisionCard extends StatelessWidget {
                 color: badgeColor,
               ),
               const SizedBox(width: 8),
-              Text(
-                'Tasa de aprobación',
-                style: TextStyle(fontSize: 11.5, color: p.textMuted),
+              Expanded(
+                child: Text(
+                  'Tasa de aprobación',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.5, color: p.textMuted),
+                ),
               ),
             ],
           ),

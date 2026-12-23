@@ -411,7 +411,7 @@ class _MegaadminEmpresasPageState extends State<MegaadminEmpresasPage> {
                               Expanded(flex: 12, child: MegaadminTableHeaderText('ESTADO')),
                               SizedBox(width: 12),
                               SizedBox(
-                                width: 112,
+                                width: 128,
                                 child: MegaadminTableHeaderText('ACCIÓN', align: TextAlign.right),
                               ),
                             ],
@@ -484,9 +484,13 @@ class _EmpresaTableRow extends StatelessWidget {
           color: color,
         ),
         const SizedBox(width: 3),
-        Text(
-          label,
-          style: TextStyle(fontSize: 11.5, color: ok ? p.textPrimary : p.textMuted),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11.5, color: ok ? p.textPrimary : p.textMuted),
+          ),
         ),
       ],
     );
@@ -664,7 +668,7 @@ class _EmpresaTableRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           SizedBox(
-            width: 112,
+            width: 128,
             child: Align(
               alignment: Alignment.centerRight,
               child: MegaadminOutlinedButton(
