@@ -1,13 +1,15 @@
-# Bazar Sandri
+# ERP empresarial — aplicación de administración
 
-Cliente Flutter para caja y administración. El backend debe tener aplicada la migración de cuentas, los secretos `AUTH_PASSWORD_PEPPER` y `AUTH_SESSION_PEPPER` configurados y el primer administrador creado. La [guía del backend](docs/backend-docs/DOCUMENTACION.MD) incluye esos pasos.
+Cliente Flutter para caja y administración del ERP/POS multiempresa. Permite gestionar empresas, usuarios y operaciones, conectado al backend mediante una API.
+
+El backend debe tener aplicada la migración de cuentas, configurados los secretos `AUTH_PASSWORD_PEPPER` y `AUTH_SESSION_PEPPER`, y creado el primer administrador. La [guía del backend](docs/backend-docs/DOCUMENTACION.MD) explica la configuración.
 
 ```bash
-flutter run
+flutter run --dart-define=API_BASE_URL=https://tu-servidor-de-pruebas/api
 ```
 
-Por defecto se conecta a `https://frenzos-3iksc.ondigitalocean.app/api`. Para otro servidor, usa `--dart-define=API_BASE_URL=https://tu-servidor/api`.
+Revisa la configuración de la URL del backend antes de ejecutar la aplicación y utiliza datos ficticios en demostraciones públicas.
 
-## Versiones Windows para ADMIN
+## Versiones Windows de ADMIN
 
-Usa el repositorio `Gerson-dev11/ERPADMIN`. Publica una etiqueta `admin-vX.Y.Z` que coincida con `version:` en `pubspec.yaml`. GitHub Actions genera `Frenzos-Admin-Setup-X.Y.Z.exe` en Releases. La aplicación consulta `/api/app/admin/version` y descarga únicamente las versiones de ADMIN. El instalador y el ejecutable son distintos de los de clientes.
+Publica una etiqueta `admin-vX.Y.Z` que coincida con `version:` en `pubspec.yaml`. GitHub Actions genera el instalador definido en el flujo de versiones. La aplicación consulta `/api/app/admin/version` y descarga únicamente las versiones de ADMIN.
